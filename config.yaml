@@ -31,8 +31,6 @@ search:
     - "onboarding"
     - "team leadership"
     - "administrative support"
-    - "user experience"
-    - "content management"
     - "cross-functional collaboration"
     - "training and development"
     - "accessibility"
@@ -119,8 +117,6 @@ blacklist:
     - "electrical"
     - "facilities"
     - "landscap"
-    - "telecommunications"
-    - "telecom"
     # Healthcare / clinical
     - "clinical"
     - "medical"
