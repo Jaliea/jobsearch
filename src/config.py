@@ -28,6 +28,7 @@ class Config:
         self.matching = ns.matching
         self.notifications = ns.notifications
         self.schedule = ns.schedule
+        self.blacklist = getattr(ns, 'blacklist', None)
 
         self.jsearch_api_key = os.getenv("JSEARCH_API_KEY", "")
         self.adzuna_app_id = os.getenv("ADZUNA_APP_ID", "")
