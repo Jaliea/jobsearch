@@ -9,6 +9,7 @@ from src.sources.manager import JobSourceManager
 from src.matcher import JobMatcher
 from src.notifier import DiscordNotifier
 from src.scheduler import JobScheduler
+from src.profile import ProfileManager
 
 
 def setup_logging():
@@ -30,6 +31,25 @@ def main():
 
     config = Config()
     db = Database(config.database_path)
+
+    pm = ProfileManager(db)
+    if not pm.get_profile().get("resume_text", ""):
+        resumes_dir = Path("resumes")
+        if resumes_dir.is_dir():
+            resume_files = sorted(
+                p for p in resumes_dir.iterdir()
+                if p.suffix.lower() in (".pdf", ".txt")
+            )
+            if resume_files:
+                logger.info(f"Auto-loading resume: {resume_files[0]}")
+                pm.load_resume(str(resume_files[0]))
+            else:
+                logger.info("No PDF/TXT resumes found in resumes/ directory")
+        else:
+            logger.info("No resumes/ directory found — skipping auto-load")
+    else:
+        logger.info("Resume already loaded in profile")
+
     source_manager = JobSourceManager(config, db)
     matcher = JobMatcher(db, config)
     notifier = DiscordNotifier(config.discord_webhook_url, config)
