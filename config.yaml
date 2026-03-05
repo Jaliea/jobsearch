@@ -73,7 +73,7 @@ sources:
 
 matching:
   min_score: 50
-  use_ai_matching: false
+  use_ai_matching: true
   ai_weight: 0.6
   keyword_weight: 0.4
 
