@@ -141,6 +141,8 @@ blacklist:
     # Specific bad fits from prior results
     - "security operations"
     - "food bank"
+    - "barista"
+    - "steel"
   description_keywords:
     - "non-profit"
     - "nonprofit"
