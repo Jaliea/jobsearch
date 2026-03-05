@@ -20,6 +20,7 @@ class JobListing:
     is_remote: bool = False
     source: str = ""
     posted_at: str | None = None
+    apply_source: str | None = None
 
 
 class BaseJobSource:

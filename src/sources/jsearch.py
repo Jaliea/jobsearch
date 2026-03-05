@@ -7,6 +7,46 @@ from src.utils import strip_html, RateLimiter
 
 logger = logging.getLogger(__name__)
 
+PREFERRED_PUBLISHERS = {"linkedin", "indeed", "glassdoor", "glassdoor ca"}
+BLOCKED_PUBLISHERS = {"bebee", "learn4good", "jobrapido", "talent.com", "jooble", "careerjet"}
+
+
+def _pick_best_url(item: dict) -> str | None:
+    apply_options = item.get("apply_options") or []
+
+    for opt in apply_options:
+        publisher = (opt.get("publisher") or "").strip().lower()
+        if opt.get("is_direct") and opt.get("apply_link") and publisher not in BLOCKED_PUBLISHERS:
+            return opt["apply_link"]
+
+    for opt in apply_options:
+        publisher = (opt.get("publisher") or "").strip().lower()
+        if publisher in PREFERRED_PUBLISHERS and opt.get("apply_link"):
+            return opt["apply_link"]
+
+    return item.get("job_apply_link") or item.get("job_google_link")
+
+
+def _pick_apply_source(item: dict) -> str | None:
+    apply_options = item.get("apply_options") or []
+
+    for opt in apply_options:
+        publisher = (opt.get("publisher") or "").strip()
+        publisher_key = publisher.lower()
+        if opt.get("is_direct") and opt.get("apply_link") and publisher_key not in BLOCKED_PUBLISHERS:
+            return "Direct"
+
+    for opt in apply_options:
+        publisher = (opt.get("publisher") or "").strip()
+        if publisher.lower() in PREFERRED_PUBLISHERS and opt.get("apply_link"):
+            return publisher or "Preferred"
+
+    if item.get("job_apply_link"):
+        return "Apply Link"
+    if item.get("job_google_link"):
+        return "Google Jobs"
+    return None
+
 
 class JSearchSource(BaseJobSource):
     name = "jsearch"
@@ -68,7 +108,7 @@ class JSearchSource(BaseJobSource):
                 title=item.get("job_title", ""),
                 company=item.get("employer_name"),
                 location=item.get("job_city") or item.get("job_state") or item.get("job_country"),
-                url=item.get("job_google_link") or item.get("job_apply_link"),
+                url=_pick_best_url(item),
                 description=strip_html(item.get("job_description", "")),
                 salary_min=item.get("job_min_salary"),
                 salary_max=item.get("job_max_salary"),
@@ -77,6 +117,7 @@ class JSearchSource(BaseJobSource):
                 is_remote=item.get("job_is_remote", False),
                 source="jsearch",
                 posted_at=item.get("job_posted_at_datetime_utc"),
+                apply_source=_pick_apply_source(item),
             )
             if job.title:
                 jobs.append(job)
