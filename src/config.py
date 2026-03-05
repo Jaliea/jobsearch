@@ -33,6 +33,7 @@ class Config:
         self.adzuna_app_id = os.getenv("ADZUNA_APP_ID", "")
         self.adzuna_api_key = os.getenv("ADZUNA_API_KEY", "")
         self.openai_api_key = os.getenv("OPENAI_API_KEY", "")
+        self.gemini_api_key = os.getenv("GEMINI_API_KEY", "")
         self.discord_webhook_url = os.getenv("DISCORD_WEBHOOK_URL", "")
         self.database_path = os.getenv("DATABASE_PATH", "data/jobsearch.db")
 
@@ -43,7 +44,10 @@ class Config:
         return bool(self.adzuna_app_id and self.adzuna_api_key) and self.sources.adzuna.enabled
 
     def has_openai(self) -> bool:
-        return bool(self.openai_api_key) and self.matching.use_ai_matching
+        return bool(self.gemini_api_key) and self.matching.use_ai_matching
+
+    def has_gemini(self) -> bool:
+        return bool(self.gemini_api_key) and self.matching.use_ai_matching
 
     def has_discord(self) -> bool:
         return bool(self.discord_webhook_url)
