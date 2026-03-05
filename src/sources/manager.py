@@ -1,4 +1,5 @@
 import logging
+import re
 from datetime import datetime, timezone
 
 from src.sources.base import JobListing
@@ -6,6 +7,43 @@ from src.sources.jsearch import JSearchSource
 from src.sources.adzuna import AdzunaSource
 
 logger = logging.getLogger(__name__)
+
+
+def _exceeds_experience(description: str, max_years: int) -> bool:
+    """Check if a job description requires more than max_years of experience."""
+    desc_lower = description.lower()
+
+    # Match patterns like: "5+ years", "5-7 years", "5 years", "five years"
+    # Also handles: "minimum 5 years", "at least 5 years", "5 years' experience"
+    word_to_num = {
+        'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5,
+        'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10,
+    }
+
+    # Numeric patterns: "5+ years", "5-7 years", "5 to 7 years", "5 years"
+    numeric_pattern = r'(\d+)\s*(?:\+|[-–]?\s*\d*)\s*years?\b'
+    for match in re.finditer(numeric_pattern, desc_lower):
+        years = int(match.group(1))
+        # Check if this is in an experience context (within 50 chars)
+        start = max(0, match.start() - 50)
+        context = desc_lower[start:match.end() + 30]
+        experience_words = ['experience', 'professional', 'working', 'relevant', 'related', 'minimum', 'at least', 'required']
+        if any(word in context for word in experience_words):
+            if years > max_years:
+                return True
+
+    # Word patterns: "five years of experience"
+    for word, num in word_to_num.items():
+        if num > max_years:
+            pattern = rf'\b{word}\s*(?:\(\d+\))?\s*years?\b'
+            for match in re.finditer(pattern, desc_lower):
+                start = max(0, match.start() - 50)
+                context = desc_lower[start:match.end() + 30]
+                experience_words = ['experience', 'professional', 'working', 'relevant', 'related', 'minimum', 'at least', 'required']
+                if any(word in context for word in experience_words):
+                    return True
+
+    return False
 
 
 class JobSourceManager:
@@ -29,7 +67,7 @@ class JobSourceManager:
             logger.info("Adzuna source skipped (no API key)")
             
     def _is_blacklisted(self, job: JobListing) -> bool:
-        """Check if a job's URL or title matches blacklisted patterns."""
+        """Check if a job's URL, title, company, or description matches blacklisted patterns."""
         blacklist = getattr(self.config, 'blacklist', None)
         if not blacklist:
             return False
@@ -42,14 +80,36 @@ class JobSourceManager:
                 if domain.lower() in url_lower:
                     return True
 
-        # Title keyword check
+        # Title keyword check (against both title AND company name)
         title_keywords = getattr(blacklist, 'title_keywords', [])
-        if title_keywords and job.title:
-            title_lower = job.title.lower()
-            for kw in title_keywords:
-                if kw.lower() in title_lower:
-                    logger.info(f"Filtered title-blacklisted job: {job.title}")
+        if title_keywords:
+            searchable = []
+            if job.title:
+                searchable.append(job.title.lower())
+            if job.company:
+                searchable.append(job.company.lower())
+            combined = " ".join(searchable)
+            if combined:
+                for kw in title_keywords:
+                    if kw.lower() in combined:
+                        logger.info(f"Filtered blacklisted job: {job.title} ({job.company})")
+                        return True
+
+        # Description keyword check
+        description_keywords = getattr(blacklist, 'description_keywords', [])
+        if description_keywords and job.description:
+            desc_lower = job.description.lower()
+            for kw in description_keywords:
+                if kw.lower() in desc_lower:
+                    logger.info(f"Filtered description-blacklisted job: {job.title} ({kw})")
                     return True
+
+        # Experience level check
+        max_years = getattr(blacklist, 'max_experience_years', None)
+        if max_years is not None and job.description:
+            if _exceeds_experience(job.description, max_years):
+                logger.info(f"Filtered high-experience job: {job.title} (>{max_years} years)")
+                return True
 
         return False
 

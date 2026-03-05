@@ -117,6 +117,8 @@ blacklist:
     - "electrical"
     - "facilities"
     - "landscap"
+    - "telecommunications"
+    - "telecom"
     # Healthcare / clinical
     - "clinical"
     - "medical"
@@ -126,6 +128,7 @@ blacklist:
     - "real estate"
     - "property"
     - "mortgage"
+    - "investment"
     # Industrial
     - "manufacturing"
     # Inventory / storage
@@ -138,3 +141,9 @@ blacklist:
     # Specific bad fits from prior results
     - "security operations"
     - "food bank"
+  description_keywords:
+    - "non-profit"
+    - "nonprofit"
+    - "addiction"
+    - "disease control"
+  max_experience_years: 4
