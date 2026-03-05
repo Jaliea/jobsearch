@@ -6,22 +6,60 @@ search:
     - "People Operations"
     - "People Operations Coordinator"
     - "Program Associate"
+    - "Program Management Associate"
+    - "People Operations"
+    - "People Operations Coordinator"
+    - "Program Associate"
+    - "Operations Coordinator"
+    - "Community Engagement Coordinator"
+    - "Administrative Coordinator"
+    - "Events Coordinator"
+    - "Student Services Coordinator"
+    - "Research Coordinator"
+    - "Coordinator"
   keywords:
-    - "coordination"
+    # Skills
     - "project management"
+    - "event coordination"
+    - "operations"
+    - "documentation"
+    - "scheduling"
+    - "client communication"
     - "stakeholder engagement"
     - "people operations"
     - "administration"
+    - "data analysis"
+    - "participant recruitment"
+    - "payment processing"
+    - "research"
+    - "facilitation"
+    - "onboarding"
+    - "team leadership"
+    - "grant writing"
+    - "sponsorship"
+    - "inventory management"
+    - "administrative support"
+    - "user experience"
+    - "content management"
+    # Interests
+    - "people operations"
+    - "program coordination"
+    - "community engagement"
+    - "nonprofit"
+    - "education"
+    - "student services"
+    - "event planning"
+    - "workshop facilitation"
+    - "cross-functional collaboration"
+    - "accessibility"
+    - "higher education"
+    - "training and development"
   locations:
     - "Vancouver, BC"
-    - "Burnaby, BC"
-    - "Richmond, BC"
-    - "Coquitlam, BC"
-    - "North Vancouver, BC"
   include_remote: true
   remote_country: "Canada"
   remote_only: false
-  radius_km: 25
+  radius_km: 28
 
 sources:
   jsearch:
@@ -52,7 +90,6 @@ schedule:
   business_interval_minutes: 60
   off_hours_interval_hours: 4
 
-# Blacklisted domains — jobs linking to these are filtered out
 blacklist:
   domains:
     - "emprego.pt"

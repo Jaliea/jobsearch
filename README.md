@@ -16,7 +16,7 @@ cp .env.example .env
 # Edit config.yaml with your search preferences
 
 # 3. (Optional) Load your resume and set skills
-python -m src.cli load-resume resumes/resume.pdf
+python -m src.cli load-resume /Users/jess/Downloads/Jessica_Lescano___Resume_2026.pdf
 python -m src.cli set-skills "project management, coordination, stakeholder engagement"
 python -m src.cli set-interests "program coordination, nonprofit, community outreach"
 
