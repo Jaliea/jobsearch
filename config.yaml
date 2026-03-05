@@ -86,6 +86,28 @@ matching:
   use_ai_matching: true
   ai_weight: 0.6
   keyword_weight: 0.4
+  preferred_industries:
+    # Gaming & tech
+    - "gaming"
+    - "game studio"
+    - "video game"
+    - "tech"
+    - "software"
+    - "SaaS"
+    - "startup"
+    # Education
+    - "education"
+    - "university"
+    - "higher education"
+    - "college"
+    - "academic"
+    # Fashion & beauty
+    - "fashion"
+    - "beauty"
+    - "cosmetics"
+    - "apparel"
+    - "skincare"
+    - "lifestyle brand"
 
 notifications:
   max_per_cycle: 10

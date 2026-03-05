@@ -1,6 +1,5 @@
 import re
 import logging
-from datetime import datetime, timezone
 
 from src.sources.base import JobListing
 from src.database import Database
@@ -57,7 +56,7 @@ class JobMatcher:
         best = 0.0
         for target in all_targets:
             if target in job_title_norm or job_title_norm in target:
-                best = max(best, 40.0)
+                best = max(best, 30.0)
                 break
 
             target_tokens = _tokenize(target)
@@ -65,7 +64,7 @@ class JobMatcher:
             if target_tokens and job_tokens:
                 overlap = len(target_tokens & job_tokens)
                 ratio = overlap / len(target_tokens)
-                best = max(best, ratio * 40.0)
+                best = max(best, ratio * 30.0)
 
         return best
 
@@ -88,7 +87,7 @@ class JobMatcher:
             if re.search(pattern, desc_lower):
                 matched += 1
 
-        return (matched / len(all_terms)) * 30.0
+        return min(matched / 10.0, 1.0) * 25.0
 
     def _description_relevance_score(self, job: JobListing) -> float:
         profile_kw = self._get_profile_keywords()
@@ -102,25 +101,29 @@ class JobMatcher:
         matched = sum(1 for kw in profile_kw if kw in desc_tokens)
         return (matched / len(profile_kw)) * 20.0
 
-    def _recency_score(self, job: JobListing) -> float:
-        if job.posted_at is None:
-            return 5.0
+    def _industry_score(self, job: JobListing) -> float:
+        """Score based on whether the job is in a preferred industry."""
+        preferred = getattr(self.config.matching, 'preferred_industries', [])
+        if not preferred:
+            return 0.0
 
-        try:
-            posted = datetime.fromisoformat(job.posted_at.replace("Z", "+00:00"))
-            if posted.tzinfo is None:
-                posted = posted.replace(tzinfo=timezone.utc)
-            now = datetime.now(timezone.utc)
-            days = (now - posted).total_seconds() / 86400
-        except (ValueError, TypeError):
-            return 5.0
+        searchable = ""
+        if job.company:
+            searchable += job.company.lower() + " "
+        if job.description:
+            searchable += job.description[:1500].lower()
 
-        if days <= 1:
-            return 10.0
-        elif days <= 3:
-            return 7.0
-        elif days <= 7:
-            return 4.0
+        matched = 0
+        for term in preferred:
+            if term.lower() in searchable:
+                matched += 1
+
+        if matched >= 3:
+            return 25.0
+        elif matched == 2:
+            return 20.0
+        elif matched == 1:
+            return 15.0
         return 0.0
 
     def _ai_score(self, job: JobListing) -> float | None:
@@ -136,13 +139,43 @@ class JobMatcher:
             skills = ", ".join(self.profile.get("skills", [])[:20])
             interests = ", ".join(self.profile.get("interests", [])[:10])
             experience = self.profile.get("experience_summary", "")[:500]
+            resume_snippet = self.profile.get("resume_text", "")[:600]
+
+            preferred_industries = getattr(self.config.matching, 'preferred_industries', [])
+            industries_str = ", ".join(preferred_industries[:10]) if preferred_industries else "tech, gaming, education, fashion"
+
+            candidate_context = ""
+            if experience:
+                candidate_context = f"Experience: {experience}"
+            elif resume_snippet:
+                candidate_context = f"Resume excerpt: {resume_snippet}"
+            else:
+                candidate_context = "Recent graduate with coordination, operations, and event planning experience."
 
             prompt = (
-                "Rate 0-100 how well this job matches the candidate profile.\n"
-                f"Job: {job.title} at {job.company} - {job.description[:500]}\n"
-                f"Candidate skills: {skills}\n"
-                f"Candidate interests: {interests}\n"
-                f"Candidate experience: {experience}\n"
+                "Evaluate how well this job matches the candidate. Consider TWO dimensions:\n"
+                "1. DESIRE: How much would this candidate WANT this role? "
+                "(industry fit is the #1 priority, then company culture, then role type)\n"
+                "2. CAPABILITY: How qualified is this candidate? "
+                "(skills overlap, experience level, tools they know)\n"
+                "\n"
+                f"Job: {job.title} at {job.company}\n"
+                f"Description: {job.description[:800]}\n"
+                "\n"
+                f"Candidate: Graduating university student with experience in operations coordination, "
+                f"event planning, research, and teaching. Entry-level (0-2 years professional experience).\n"
+                f"Skills: {skills}\n"
+                f"Interests: {interests}\n"
+                f"{candidate_context}\n"
+                f"Target industries (most important factor): {industries_str}\n"
+                "\n"
+                "Scoring guide:\n"
+                "90-100: Target industry + right role + candidate is qualified\n"
+                "75-89: Good industry match OR strong role/skills fit\n"
+                "60-74: Some alignment but missing industry fit or key qualifications\n"
+                "40-59: Limited alignment — wrong industry or significant skill gaps\n"
+                "0-39: Poor fit\n"
+                "\n"
                 "Reply with ONLY a number 0-100."
             )
 
@@ -157,9 +190,9 @@ class JobMatcher:
     def score(self, job: JobListing) -> float:
         keyword_score = (
             self._title_score(job)
+            + self._industry_score(job)
             + self._skills_score(job)
             + self._description_relevance_score(job)
-            + self._recency_score(job)
         )
 
         if self.config.has_gemini():
