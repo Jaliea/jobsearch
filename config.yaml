@@ -1,0 +1,55 @@
+# Job Search Configuration
+search:
+  # Target job titles / keywords (used as search queries)
+  titles:
+    - "program coordinator"
+    - "project coordinator"
+    - "program management associate"
+    - "people operations"
+    - "people operations coordinator"
+    - "program associate"
+
+  # Locations to search (Greater Vancouver area)
+  locations:
+    - "Vancouver, BC"
+    - "Burnaby, BC"
+    - "Richmond, BC"
+    - "Coquitlam, BC"
+    - "North Vancouver, BC"
+
+  # Also include remote jobs in Canada
+  include_remote: true
+  remote_country: "Canada"
+
+  # Search radius in km from each location center
+  radius_km: 25
+
+# Schedule Configuration
+schedule:
+  # Business hours: check every hour (8am-6pm PT)
+  business_hours:
+    start: 8    # 8 AM
+    end: 18     # 6 PM
+    timezone: "America/Vancouver"
+    interval_minutes: 60
+
+  # Off-hours: check every 4 hours
+  off_hours:
+    interval_minutes: 240
+
+# Matching Configuration
+matching:
+  # Minimum relevance score (0-100) to trigger notification
+  min_score: 50
+
+  # Use OpenAI for enhanced matching (requires OPENAI_API_KEY)
+  use_ai_matching: false
+
+# Notification Configuration
+notifications:
+  # Max notifications per check cycle (avoid spam)
+  max_per_cycle: 10
+
+  # Include jobs with score below threshold in a daily digest
+  daily_digest: true
+  digest_time: "09:00"  # 9 AM PT

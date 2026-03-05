@@ -1,0 +1,8 @@
+data/jobs.db
+data/*.db
+resumes/*.pdf
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
