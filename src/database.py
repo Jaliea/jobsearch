@@ -1,0 +1,148 @@
+import sqlite3
+import json
+import logging
+from datetime import datetime, timezone
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+
+class Database:
+    def __init__(self, db_path: str = "data/jobsearch.db"):
+        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+        self.conn = sqlite3.connect(db_path)
+        self.conn.row_factory = sqlite3.Row
+        self._create_tables()
+
+    def _create_tables(self):
+        cur = self.conn.cursor()
+        cur.executescript("""
+            CREATE TABLE IF NOT EXISTS profile (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                resume_text TEXT DEFAULT '',
+                skills TEXT DEFAULT '[]',
+                interests TEXT DEFAULT '[]',
+                target_titles TEXT DEFAULT '[]',
+                experience_summary TEXT DEFAULT '',
+                updated_at TEXT
+            );
+            INSERT OR IGNORE INTO profile (id) VALUES (1);
+
+            CREATE TABLE IF NOT EXISTS jobs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                external_id TEXT UNIQUE NOT NULL,
+                title TEXT NOT NULL,
+                company TEXT,
+                location TEXT,
+                url TEXT,
+                description TEXT,
+                salary_min REAL,
+                salary_max REAL,
+                salary_currency TEXT DEFAULT 'CAD',
+                job_type TEXT,
+                is_remote INTEGER DEFAULT 0,
+                source TEXT,
+                posted_at TEXT,
+                fetched_at TEXT,
+                score REAL,
+                notified INTEGER DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                job_id INTEGER REFERENCES jobs(id),
+                sent_at TEXT,
+                channel TEXT DEFAULT 'discord',
+                status TEXT DEFAULT 'sent'
+            );
+        """)
+        self.conn.commit()
+
+    def get_profile(self) -> dict:
+        row = self.conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+        return {
+            "resume_text": row["resume_text"] or "",
+            "skills": json.loads(row["skills"] or "[]"),
+            "interests": json.loads(row["interests"] or "[]"),
+            "target_titles": json.loads(row["target_titles"] or "[]"),
+            "experience_summary": row["experience_summary"] or "",
+        }
+
+    def update_profile(self, **kwargs):
+        sets = []
+        vals = []
+        for k, v in kwargs.items():
+            if k in ("skills", "interests", "target_titles"):
+                v = json.dumps(v)
+            sets.append(f"{k} = ?")
+            vals.append(v)
+        sets.append("updated_at = ?")
+        vals.append(datetime.now(timezone.utc).isoformat())
+        self.conn.execute(f"UPDATE profile SET {', '.join(sets)} WHERE id = 1", vals)
+        self.conn.commit()
+
+    def job_exists(self, external_id: str) -> bool:
+        row = self.conn.execute("SELECT 1 FROM jobs WHERE external_id = ?", (external_id,)).fetchone()
+        return row is not None
+
+    def insert_job(self, **kwargs) -> int | None:
+        if self.job_exists(kwargs.get("external_id", "")):
+            return None
+        cols = list(kwargs.keys())
+        placeholders = ", ".join(["?"] * len(cols))
+        vals = []
+        for c in cols:
+            v = kwargs[c]
+            if isinstance(v, bool):
+                v = int(v)
+            vals.append(v)
+        cur = self.conn.execute(
+            f"INSERT INTO jobs ({', '.join(cols)}) VALUES ({placeholders})", vals
+        )
+        self.conn.commit()
+        return cur.lastrowid
+
+    def get_unnotified_jobs(self, min_score: float = 0) -> list[dict]:
+        rows = self.conn.execute(
+            "SELECT * FROM jobs WHERE notified = 0 AND score >= ? ORDER BY score DESC",
+            (min_score,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_recent_unnotified_jobs(self, hours: int = 24, min_score: float = 0, max_score: float = 100) -> list[dict]:
+        cutoff = datetime.now(timezone.utc).isoformat()
+        rows = self.conn.execute(
+            """SELECT * FROM jobs
+               WHERE notified = 0
+               AND score >= ? AND score < ?
+               AND fetched_at >= datetime(?, '-' || ? || ' hours')
+               ORDER BY score DESC""",
+            (min_score, max_score, cutoff, hours),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def mark_notified(self, job_ids: list[int]):
+        if not job_ids:
+            return
+        placeholders = ", ".join(["?"] * len(job_ids))
+        now = datetime.now(timezone.utc).isoformat()
+        self.conn.execute(f"UPDATE jobs SET notified = 1 WHERE id IN ({placeholders})", job_ids)
+        for jid in job_ids:
+            self.conn.execute(
+                "INSERT INTO notifications (job_id, sent_at, channel, status) VALUES (?, ?, 'discord', 'sent')",
+                (jid, now),
+            )
+        self.conn.commit()
+
+    def update_job_score(self, job_id: int, score: float):
+        self.conn.execute("UPDATE jobs SET score = ? WHERE id = ?", (score, job_id))
+        self.conn.commit()
+
+    def get_all_jobs(self, limit: int = 50) -> list[dict]:
+        rows = self.conn.execute(
+            "SELECT * FROM jobs ORDER BY fetched_at DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def close(self):
+        self.conn.close()
