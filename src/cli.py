@@ -107,7 +107,7 @@ def cmd_check_now(args):
     db = Database(config.database_path)
     source_manager = JobSourceManager(config, db)
     matcher = JobMatcher(db, config)
-    notifier = DiscordNotifier(config.discord_webhook_url, config)
+    notifier = DiscordNotifier(config.discord_webhook_url, config, db)
 
     print("Fetching new jobs...")
     new_jobs = source_manager.fetch_new_jobs()
@@ -151,6 +151,7 @@ def cmd_check_now(args):
 
 def cmd_test_discord(args):
     from src.config import Config
+    from src.database import Database
     from src.notifier import DiscordNotifier
 
     config = Config()
@@ -158,13 +159,15 @@ def cmd_test_discord(args):
         print("Error: DISCORD_WEBHOOK_URL not set in .env")
         sys.exit(1)
 
-    notifier = DiscordNotifier(config.discord_webhook_url, config)
+    db = Database(config.database_path)
+    notifier = DiscordNotifier(config.discord_webhook_url, config, db)
     print("Sending test message to Discord...")
     if notifier.send_test():
         print("Test message sent successfully!")
     else:
         print("Failed to send test message. Check your webhook URL.")
         sys.exit(1)
+    db.close()
 
 
 def cmd_show_jobs(args):
