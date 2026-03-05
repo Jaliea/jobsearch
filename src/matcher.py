@@ -134,7 +134,7 @@ class JobMatcher:
             import google.generativeai as genai
 
             genai.configure(api_key=self.config.gemini_api_key)
-            model = genai.GenerativeModel("gemini-2.0-flash")
+            model = genai.GenerativeModel("gemini-2.5-flash")
 
             skills = ", ".join(self.profile.get("skills", [])[:20])
             interests = ", ".join(self.profile.get("interests", [])[:10])
