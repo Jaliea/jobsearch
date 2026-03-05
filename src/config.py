@@ -44,6 +44,15 @@ class Config:
     def has_adzuna(self) -> bool:
         return bool(self.adzuna_app_id and self.adzuna_api_key) and self.sources.adzuna.enabled
 
+    def has_jobspy(self) -> bool:
+        jobspy_cfg = getattr(self.sources, "jobspy", None)
+        if not jobspy_cfg:
+            return False
+        return any(
+            getattr(jobspy_cfg, site, False)
+            for site in ["linkedin", "indeed", "glassdoor", "zip_recruiter"]
+        )
+
     def has_openai(self) -> bool:
         return bool(self.gemini_api_key) and self.matching.use_ai_matching
 

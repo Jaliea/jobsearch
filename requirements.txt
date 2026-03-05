@@ -4,3 +4,4 @@ PyYAML>=6.0
 pdfplumber>=0.10.0
 APScheduler>=3.10.0
 google-genai>=1.0.0
+python-jobspy>=1.1.75

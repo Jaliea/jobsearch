@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from src.sources.base import JobListing
 from src.sources.jsearch import JSearchSource
 from src.sources.adzuna import AdzunaSource
+from src.sources.jobspy_source import JobSpySource
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +66,13 @@ class JobSourceManager:
             logger.info("Adzuna source enabled")
         else:
             logger.info("Adzuna source skipped (no API key)")
+
+        jobspy = JobSpySource(config)
+        if jobspy.is_available():
+            self.sources.append(jobspy)
+            logger.info(f"JobSpy source enabled (sites: {jobspy.enabled_sites})")
+        else:
+            logger.info("JobSpy source skipped (no sites enabled or dependency missing)")
             
     def _is_blacklisted(self, job: JobListing) -> bool:
         """Check if a job's URL, title, company, or description matches blacklisted patterns."""

@@ -80,6 +80,14 @@ sources:
     enabled: true
     results_per_page: 10
     country: "ca"
+  jobspy:
+    linkedin: true
+    indeed: true
+    glassdoor: true
+    zip_recruiter: true
+    results_per_site: 15
+    country: "canada"
+    # proxies: "http://user:pass@host:port"  # Optional, uncomment if getting blocked
 
 matching:
   min_score: 50
