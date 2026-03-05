@@ -131,10 +131,9 @@ class JobMatcher:
             return None
 
         try:
-            import google.generativeai as genai
+            from google import genai
 
-            genai.configure(api_key=self.config.gemini_api_key)
-            model = genai.GenerativeModel("gemini-2.5-flash")
+            client = genai.Client(api_key=self.config.gemini_api_key)
 
             skills = ", ".join(self.profile.get("skills", [])[:20])
             interests = ", ".join(self.profile.get("interests", [])[:10])
@@ -179,7 +178,7 @@ class JobMatcher:
                 "Reply with ONLY a number 0-100."
             )
 
-            response = model.generate_content(prompt)
+            response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
             text = response.text.strip()
             val = float(re.search(r"\d+", text).group())
             return max(0.0, min(100.0, val))
