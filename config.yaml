@@ -1,0 +1,17 @@
+search:
+  titles:
+    - "software developer"
+    - "program coordinator"
+    - "data analyst"
+  locations:
+    - "Vancouver, BC"
+    - "Burnaby, BC"
+    - "Surrey, BC"
+    - "Richmond, BC"
+  include_remote: true
+
+schedule:
+  interval_minutes: 60
+  active_hours:
+    start: 8
+    end: 22
