@@ -134,6 +134,7 @@ class DiscordNotifier:
                 {"name": "\U0001F4CB Type", "value": job.job_type or "Not specified", "inline": True},
                 {"name": "\U0001F4CA Match Score", "value": f"{score:.0f}/100", "inline": True},
                 {"name": "\U0001F4E1 Source", "value": job.source.title() if job.source else "Unknown", "inline": True},
+                {"name": "\U0001F517 Apply via", "value": job.apply_source or "Link", "inline": True},
             ],
             "description": self._generate_candidate_pitch(job),
             "footer": {"text": f"Posted: {_format_date(job.posted_at)} | Found by JobSearch Bot"},
