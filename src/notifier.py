@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from src.sources.base import JobListing
 from src.config import Config
+from src.database import Database
 
 logger = logging.getLogger(__name__)
 
@@ -49,9 +50,57 @@ def _truncate(text: str, length: int = 300) -> str:
 
 
 class DiscordNotifier:
-    def __init__(self, webhook_url: str, config: Config):
+    def __init__(self, webhook_url: str, config: Config, db: Database):
         self.webhook_url = webhook_url
         self.config = config
+        self.db = db
+
+    def _generate_candidate_pitch(self, job: JobListing) -> str:
+        """Generate an AI pitch for why the candidate is a good fit. Falls back to truncated description."""
+        if not self.config.has_gemini():
+            return _truncate(job.description, 300)
+
+        try:
+            import google.generativeai as genai
+
+            genai.configure(api_key=self.config.gemini_api_key)
+            model = genai.GenerativeModel("gemini-2.0-flash")
+
+            profile = self.db.get_profile()
+            skills = ", ".join(profile.get("skills", [])[:20])
+            experience = profile.get("experience_summary", "")[:500]
+            resume_snippet = profile.get("resume_text", "")[:800]
+
+            candidate_context = ""
+            if experience:
+                candidate_context = f"Experience: {experience}"
+            elif resume_snippet:
+                candidate_context = f"Resume excerpt: {resume_snippet}"
+            else:
+                candidate_context = "Recent graduate with coordination, operations, and event planning experience."
+
+            prompt = (
+                "Based on the job posting and candidate profile below, write 2-3 concise sentences "
+                "explaining why this candidate would be a strong fit for this role. "
+                "Focus on specific matching skills and relevant experience. "
+                "Be enthusiastic but genuine. Do NOT use first person. "
+                "Keep it under 280 characters.\n\n"
+                f"Job: {job.title} at {job.company}\n"
+                f"Description: {job.description[:800]}\n\n"
+                f"Candidate skills: {skills}\n"
+                f"{candidate_context}\n"
+            )
+
+            response = model.generate_content(prompt)
+            pitch = response.text.strip()
+
+            if len(pitch) > 350:
+                pitch = pitch[:350].rsplit(" ", 1)[0] + "..."
+
+            return pitch
+        except Exception as e:
+            logger.warning(f"AI pitch generation failed: {e}")
+            return _truncate(job.description, 300)
 
     def _post(self, payload: dict) -> bool:
         if not self.webhook_url:
@@ -86,7 +135,7 @@ class DiscordNotifier:
                 {"name": "\U0001F4CA Match Score", "value": f"{score:.0f}/100", "inline": True},
                 {"name": "\U0001F4E1 Source", "value": job.source.title() if job.source else "Unknown", "inline": True},
             ],
-            "description": _truncate(job.description, 300),
+            "description": self._generate_candidate_pitch(job),
             "footer": {"text": f"Posted: {_format_date(job.posted_at)} | Found by JobSearch Bot"},
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }

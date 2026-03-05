@@ -52,7 +52,7 @@ def main():
 
     source_manager = JobSourceManager(config, db)
     matcher = JobMatcher(db, config)
-    notifier = DiscordNotifier(config.discord_webhook_url, config)
+    notifier = DiscordNotifier(config.discord_webhook_url, config, db)
 
     if not source_manager.sources:
         logger.warning("No job sources available — check your API keys in .env")
