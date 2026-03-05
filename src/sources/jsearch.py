@@ -51,6 +51,18 @@ class JSearchSource(BaseJobSource):
 
         jobs = []
         for item in data.get("data", []) or []:
+            # Skip expired job listings
+            expiration = item.get("job_offer_expiration_datetime_utc")
+            if expiration:
+                try:
+                    exp_dt = datetime.fromisoformat(expiration.replace("Z", "+00:00"))
+                    if exp_dt.tzinfo is None:
+                        exp_dt = exp_dt.replace(tzinfo=timezone.utc)
+                    if exp_dt < datetime.now(timezone.utc):
+                        logger.info(f"Skipping expired job: {item.get('job_title', 'Unknown')}")
+                        continue
+                except (ValueError, TypeError):
+                    pass
             job = JobListing(
                 external_id=f"jsearch_{item.get('job_id', '')}",
                 title=item.get("job_title", ""),

@@ -85,6 +85,16 @@ class Database:
         row = self.conn.execute("SELECT 1 FROM jobs WHERE external_id = ?", (external_id,)).fetchone()
         return row is not None
 
+    def job_exists_by_title_company(self, title: str, company: str | None) -> bool:
+        """Check if a job with the same title and company already exists (cross-source dedup)."""
+        if not company:
+            return False
+        row = self.conn.execute(
+            "SELECT 1 FROM jobs WHERE LOWER(title) = LOWER(?) AND LOWER(company) = LOWER(?)",
+            (title.strip(), company.strip()),
+        ).fetchone()
+        return row is not None
+
     def insert_job(self, **kwargs) -> int | None:
         if self.job_exists(kwargs.get("external_id", "")):
             return None

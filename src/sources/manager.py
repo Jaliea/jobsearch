@@ -128,6 +128,9 @@ class JobSourceManager:
                                 logger.info(f"Filtered blacklisted job: {job.title} ({job.url})")
                                 continue
                             if not self.db.job_exists(job.external_id):
+                                if self.db.job_exists_by_title_company(job.title, job.company):
+                                    logger.info(f"Filtered cross-source duplicate: {job.title} ({job.company})")
+                                    continue
                                 row_id = self.db.insert_job(
                                     external_id=job.external_id,
                                     title=job.title,
