@@ -2,21 +2,26 @@ search:
   titles:
     - "Program Coordinator"
     - "Project Coordinator"
-    - "Administrative Coordinator"
+    - "Program Management Associate"
+    - "People Operations"
+    - "People Operations Coordinator"
+    - "Program Associate"
   keywords:
     - "coordination"
     - "project management"
-    - "administration"
     - "stakeholder engagement"
+    - "people operations"
+    - "administration"
   locations:
-    - "Canada"
-    - "Remote"
+    - "Vancouver, BC"
+    - "Burnaby, BC"
+    - "Richmond, BC"
+    - "Coquitlam, BC"
+    - "North Vancouver, BC"
+  include_remote: true
+  remote_country: "Canada"
   remote_only: false
-  radius_km: 50
-  job_types:
-    - "fulltime"
-    - "contract"
-  experience_level: "entry"
+  radius_km: 25
 
 sources:
   jsearch:
@@ -46,3 +51,14 @@ schedule:
     timezone: "America/Vancouver"
   business_interval_minutes: 60
   off_hours_interval_hours: 4
+
+# Blacklisted domains — jobs linking to these are filtered out
+blacklist:
+  domains:
+    - "emprego.pt"
+    - "jobrapido.com"
+    - "trabajo.org"
+    - "emploi.org"
+    - "empleo.org"
+    - "lavoro.org"
+    - "arbeit.org"

@@ -28,6 +28,20 @@ class JobSourceManager:
         else:
             logger.info("Adzuna source skipped (no API key)")
 
+    def _is_blacklisted(self, job: JobListing) -> bool:
+        """Check if a job's URL matches a blacklisted domain."""
+        if not job.url:
+            return False
+        blacklisted_domains = getattr(self.config, 'blacklist', None)
+        if not blacklisted_domains:
+            return False
+        domains = getattr(blacklisted_domains, 'domains', [])
+        url_lower = job.url.lower()
+        for domain in domains:
+            if domain.lower() in url_lower:
+                return True
+        return False
+
     def fetch_new_jobs(self) -> list[JobListing]:
         all_jobs = []
         titles = self.config.search.titles
@@ -39,6 +53,9 @@ class JobSourceManager:
                     try:
                         jobs = source.fetch(title, location)
                         for job in jobs:
+                            if self._is_blacklisted(job):
+                                logger.info(f"Filtered blacklisted job: {job.title} ({job.url})")
+                                continue
                             if not self.db.job_exists(job.external_id):
                                 row_id = self.db.insert_job(
                                     external_id=job.external_id,
