@@ -68,7 +68,7 @@ class JSearchSource(BaseJobSource):
                 title=item.get("job_title", ""),
                 company=item.get("employer_name"),
                 location=item.get("job_city") or item.get("job_state") or item.get("job_country"),
-                url=item.get("job_apply_link") or item.get("job_google_link"),
+                url=item.get("job_google_link") or item.get("job_apply_link"),
                 description=strip_html(item.get("job_description", "")),
                 salary_min=item.get("job_min_salary"),
                 salary_max=item.get("job_max_salary"),
