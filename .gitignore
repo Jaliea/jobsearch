@@ -3,7 +3,9 @@ __pycache__/
 *.pyo
 .env
 data/
-resumes/
+resumes/*
+!resumes/.gitkeep
+!resumes/*.pdf
 *.egg-info/
 dist/
 build/
