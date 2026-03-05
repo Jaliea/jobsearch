@@ -1,3 +1,5 @@
+my job search starting March 2026
+
 # JobSearch Alert System
 
 Automated job search pipeline that fetches listings from multiple sources, scores them against your profile, and sends matching alerts to Discord.
