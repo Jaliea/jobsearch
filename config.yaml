@@ -119,6 +119,8 @@ blacklist:
     - "electrical"
     - "facilities"
     - "landscap"
+    - "telecommunications"
+    - "telecom"
     # Healthcare / clinical
     - "clinical"
     - "medical"
