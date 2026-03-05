@@ -96,7 +96,7 @@ class DiscordNotifier:
 
     def send_batch(self, scored_jobs: list[tuple[JobListing, float]], max_per_cycle: int = 10) -> int:
         sent = 0
-        for job, score in scored_jobs[:max_per_cycle]:
+        for job, score in reversed(scored_jobs[:max_per_cycle]):
             if self.send_job_alert(job, score):
                 sent += 1
             time.sleep(1)
