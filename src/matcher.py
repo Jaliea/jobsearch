@@ -124,12 +124,14 @@ class JobMatcher:
         return 0.0
 
     def _ai_score(self, job: JobListing) -> float | None:
-        if not self.config.has_openai():
+        if not self.config.has_gemini():
             return None
 
         try:
-            from openai import OpenAI
-            client = OpenAI(api_key=self.config.openai_api_key)
+            import google.generativeai as genai
+
+            genai.configure(api_key=self.config.gemini_api_key)
+            model = genai.GenerativeModel("gemini-2.0-flash")
 
             skills = ", ".join(self.profile.get("skills", [])[:20])
             interests = ", ".join(self.profile.get("interests", [])[:10])
@@ -144,13 +146,8 @@ class JobMatcher:
                 "Reply with ONLY a number 0-100."
             )
 
-            response = client.chat.completions.create(
-                model="gpt-4o-mini",
-                messages=[{"role": "user", "content": prompt}],
-                max_tokens=10,
-                temperature=0,
-            )
-            text = response.choices[0].message.content.strip()
+            response = model.generate_content(prompt)
+            text = response.text.strip()
             val = float(re.search(r"\d+", text).group())
             return max(0.0, min(100.0, val))
         except Exception as e:
@@ -165,7 +162,7 @@ class JobMatcher:
             + self._recency_score(job)
         )
 
-        if self.config.has_openai():
+        if self.config.has_gemini():
             ai = self._ai_score(job)
             if ai is not None:
                 ai_weight = getattr(self.config.matching, "ai_weight", 0.6)
