@@ -1,0 +1,48 @@
+search:
+  titles:
+    - "Program Coordinator"
+    - "Project Coordinator"
+    - "Administrative Coordinator"
+  keywords:
+    - "coordination"
+    - "project management"
+    - "administration"
+    - "stakeholder engagement"
+  locations:
+    - "Canada"
+    - "Remote"
+  remote_only: false
+  radius_km: 50
+  job_types:
+    - "fulltime"
+    - "contract"
+  experience_level: "entry"
+
+sources:
+  jsearch:
+    enabled: true
+    results_per_page: 10
+    pages: 1
+  adzuna:
+    enabled: true
+    results_per_page: 10
+    country: "ca"
+
+matching:
+  min_score: 50
+  use_ai_matching: false
+  ai_weight: 0.6
+  keyword_weight: 0.4
+
+notifications:
+  max_per_cycle: 10
+  daily_digest: true
+  digest_time: "18:00"
+
+schedule:
+  business_hours:
+    start: 8
+    end: 18
+    timezone: "America/Vancouver"
+  business_interval_minutes: 60
+  off_hours_interval_hours: 4

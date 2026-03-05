@@ -1,0 +1,140 @@
+import logging
+import time
+import requests
+from datetime import datetime, timezone
+
+from src.sources.base import JobListing
+from src.config import Config
+
+logger = logging.getLogger(__name__)
+
+
+def _color_from_score(score: float) -> int:
+    if score >= 80:
+        return 0x2ECC71
+    elif score >= 60:
+        return 0xF1C40F
+    else:
+        return 0xE67E22
+
+
+def _format_salary(job: JobListing) -> str:
+    currency = job.salary_currency or "CAD"
+    if job.salary_min and job.salary_max:
+        return f"${job.salary_min:,.0f} - ${job.salary_max:,.0f} {currency}"
+    elif job.salary_min:
+        return f"From ${job.salary_min:,.0f} {currency}"
+    elif job.salary_max:
+        return f"Up to ${job.salary_max:,.0f} {currency}"
+    return "Not listed"
+
+
+def _format_date(posted_at: str | None) -> str:
+    if not posted_at:
+        return "Unknown"
+    try:
+        dt = datetime.fromisoformat(posted_at.replace("Z", "+00:00"))
+        return dt.strftime("%b %d, %Y")
+    except (ValueError, TypeError):
+        return posted_at[:10] if len(posted_at) >= 10 else posted_at
+
+
+def _truncate(text: str, length: int = 300) -> str:
+    if not text:
+        return "No description available."
+    text = text.replace("\n", " ").strip()
+    if len(text) <= length:
+        return text
+    return text[:length].rsplit(" ", 1)[0] + "..."
+
+
+class DiscordNotifier:
+    def __init__(self, webhook_url: str, config: Config):
+        self.webhook_url = webhook_url
+        self.config = config
+
+    def _post(self, payload: dict) -> bool:
+        if not self.webhook_url:
+            logger.warning("No Discord webhook URL configured")
+            return False
+
+        try:
+            resp = requests.post(self.webhook_url, json=payload, timeout=15)
+            if resp.status_code == 429:
+                retry_after = resp.json().get("retry_after", 5)
+                logger.warning(f"Discord rate limited, waiting {retry_after}s")
+                time.sleep(retry_after)
+                resp = requests.post(self.webhook_url, json=payload, timeout=15)
+            resp.raise_for_status()
+            return True
+        except requests.RequestException as e:
+            logger.error(f"Discord webhook error: {e}")
+            return False
+
+    def send_job_alert(self, job: JobListing, score: float) -> bool:
+        location_val = job.location or ("\U0001F310 Remote" if job.is_remote else "Not specified")
+
+        embed = {
+            "title": f"\U0001F3AF {job.title}",
+            "url": job.url or "",
+            "color": _color_from_score(score),
+            "fields": [
+                {"name": "\U0001F3E2 Company", "value": job.company or "Not specified", "inline": True},
+                {"name": "\U0001F4CD Location", "value": location_val, "inline": True},
+                {"name": "\U0001F4B0 Salary", "value": _format_salary(job), "inline": True},
+                {"name": "\U0001F4CB Type", "value": job.job_type or "Not specified", "inline": True},
+                {"name": "\U0001F4CA Match Score", "value": f"{score:.0f}/100", "inline": True},
+                {"name": "\U0001F4E1 Source", "value": job.source.title() if job.source else "Unknown", "inline": True},
+            ],
+            "description": _truncate(job.description, 300),
+            "footer": {"text": f"Posted: {_format_date(job.posted_at)} | Found by JobSearch Bot"},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+
+        payload = {"embeds": [embed]}
+        return self._post(payload)
+
+    def send_batch(self, scored_jobs: list[tuple[JobListing, float]], max_per_cycle: int = 10) -> int:
+        sent = 0
+        for job, score in scored_jobs[:max_per_cycle]:
+            if self.send_job_alert(job, score):
+                sent += 1
+            time.sleep(1)
+        return sent
+
+    def send_daily_digest(self, jobs: list[tuple[JobListing, float]]) -> bool:
+        if not jobs:
+            return False
+
+        entries = []
+        for job, score in jobs[:10]:
+            company = job.company or "Unknown"
+            entries.append(f"• **{job.title}** at {company} — {score:.0f}/100")
+
+        description = "\n".join(entries)
+
+        embed = {
+            "title": f"\U0001F4CB Daily Job Digest \u2014 {len(jobs)} jobs found",
+            "color": 0x3498DB,
+            "description": description,
+            "footer": {"text": "JobSearch Bot — Daily Digest"},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+
+        payload = {"embeds": [embed]}
+        return self._post(payload)
+
+    def send_test(self) -> bool:
+        embed = {
+            "title": "\u2705 JobSearch Bot — Webhook Test",
+            "color": 0x2ECC71,
+            "description": "Your Discord webhook is configured correctly! Job alerts will appear here.",
+            "fields": [
+                {"name": "Status", "value": "Connected", "inline": True},
+                {"name": "Bot", "value": "JobSearch Alert System", "inline": True},
+            ],
+            "footer": {"text": "Test message from JobSearch Bot"},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+        payload = {"embeds": [embed]}
+        return self._post(payload)
