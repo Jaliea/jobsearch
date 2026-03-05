@@ -29,31 +29,28 @@ class JobSourceManager:
             logger.info("Adzuna source skipped (no API key)")
             
     def _is_blacklisted(self, job: JobListing) -> bool:
-        """Check if a job's URL matches a blacklisted domain."""
-        if not job.url:
+        """Check if a job's URL or title matches blacklisted patterns."""
+        blacklist = getattr(self.config, 'blacklist', None)
+        if not blacklist:
             return False
-        blacklisted_domains = getattr(self.config, 'blacklist', None)
-        if not blacklisted_domains:
-            return False
-        domains = getattr(blacklisted_domains, 'domains', [])
-        url_lower = job.url.lower()
-        for domain in domains:
-            if domain.lower() in url_lower:
-                return True
-        return False
 
-    def _is_blacklisted(self, job: JobListing) -> bool:
-        """Check if a job's URL matches a blacklisted domain."""
-        if not job.url:
-            return False
-        blacklisted_domains = getattr(self.config, 'blacklist', None)
-        if not blacklisted_domains:
-            return False
-        domains = getattr(blacklisted_domains, 'domains', [])
-        url_lower = job.url.lower()
-        for domain in domains:
-            if domain.lower() in url_lower:
-                return True
+        # URL domain check
+        if job.url:
+            domains = getattr(blacklist, 'domains', [])
+            url_lower = job.url.lower()
+            for domain in domains:
+                if domain.lower() in url_lower:
+                    return True
+
+        # Title keyword check
+        title_keywords = getattr(blacklist, 'title_keywords', [])
+        if title_keywords and job.title:
+            title_lower = job.title.lower()
+            for kw in title_keywords:
+                if kw.lower() in title_lower:
+                    logger.info(f"Filtered title-blacklisted job: {job.title}")
+                    return True
+
         return False
 
     def fetch_new_jobs(self) -> list[JobListing]:
