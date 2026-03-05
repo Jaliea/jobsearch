@@ -61,10 +61,9 @@ class DiscordNotifier:
             return _truncate(job.description, 300)
 
         try:
-            import google.generativeai as genai
+            from google import genai
 
-            genai.configure(api_key=self.config.gemini_api_key)
-            model = genai.GenerativeModel("gemini-2.5-flash")
+            client = genai.Client(api_key=self.config.gemini_api_key)
 
             profile = self.db.get_profile()
             skills = ", ".join(profile.get("skills", [])[:20])
@@ -91,7 +90,7 @@ class DiscordNotifier:
                 f"{candidate_context}\n"
             )
 
-            response = model.generate_content(prompt)
+            response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
             pitch = response.text.strip()
 
             if len(pitch) > 350:
