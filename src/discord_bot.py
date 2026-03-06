@@ -67,6 +67,7 @@ class JobSearchBot(discord.Client):
             self._start_scheduler()
             self._scheduler_started = True
             await self.run_cycle()
+            await self._retry_unnotified()
 
     def _start_scheduler(self):
         tz = self.config.schedule.timezone
@@ -212,6 +213,136 @@ class JobSearchBot(discord.Client):
             reaction_type=self._reaction_meanings[emoji],
         )
         logger.info(f"Reaction recorded: {emoji} ({self._reaction_meanings[emoji]}) on job #{job_id}")
+
+    async def on_message(self, message: discord.Message):
+        if message.author == self.user:
+            return
+
+        content = message.content.strip()
+        if content == "!jobs":
+            await self.cmd_jobs(message)
+        elif content == "!retry":
+            await self.cmd_retry(message)
+
+    async def cmd_jobs(self, message: discord.Message):
+        min_score = self.config.matching.min_score
+        total_jobs = self.db.conn.execute("SELECT COUNT(*) AS c FROM jobs").fetchone()["c"]
+        threshold_counts = self.db.conn.execute(
+            """
+            SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN notified = 1 THEN 1 ELSE 0 END) AS notified_count,
+                SUM(CASE WHEN notified = 0 THEN 1 ELSE 0 END) AS unnotified_count
+            FROM jobs
+            WHERE score >= ?
+            """,
+            (min_score,),
+        ).fetchone()
+        top_rows = self.db.conn.execute(
+            """
+            SELECT score, title, company, notified
+            FROM jobs
+            ORDER BY score DESC
+            LIMIT 20
+            """
+        ).fetchall()
+
+        above_total = threshold_counts["total"] or 0
+        notified_count = threshold_counts["notified_count"] or 0
+        unnotified_count = threshold_counts["unnotified_count"] or 0
+
+        lines: list[str] = []
+        truncated = False
+        max_description_len = 4096
+        for row in top_rows:
+            status = "✓" if row["notified"] else "✗"
+            score = int(round(row["score"] or 0))
+            title = (row["title"] or "Untitled").strip()
+            company = (row["company"] or "Unknown").strip()
+            line = f"{status}  {score:>3}  {title} at {company}"
+            candidate = "\n".join(lines + [line])
+            if len(candidate) > max_description_len - 4:
+                truncated = True
+                break
+            lines.append(line)
+        if truncated:
+            lines.append("...")
+
+        description = "\n".join(lines) if lines else "No jobs found."
+        embed = discord.Embed(
+            title="📊 Job Database Summary",
+            color=0x3498DB,
+            description=description,
+            timestamp=datetime.now(timezone.utc),
+        )
+        embed.add_field(name="Total Jobs", value=str(total_jobs), inline=False)
+        embed.add_field(
+            name=f"Above Threshold (≥{min_score:.0f})",
+            value=str(above_total),
+            inline=False,
+        )
+        embed.add_field(
+            name="Notified",
+            value=f"{notified_count} ✓ | {unnotified_count} ✗",
+            inline=False,
+        )
+        if unnotified_count > 0:
+            embed.set_footer(
+                text=f"Use !retry to send notifications for {unnotified_count} unnotified jobs"
+            )
+
+        await message.channel.send(embed=embed)
+
+    async def cmd_retry(self, message: discord.Message):
+        total, sent = await self._retry_unnotified(channel=message.channel, announce=True)
+        if total == 0:
+            await message.channel.send("✅ No unnotified jobs above threshold — nothing to retry.")
+            return
+        await message.channel.send(f"✅ Retry complete — sent {sent}/{total} notification(s)")
+
+    async def _retry_unnotified(
+        self,
+        channel: discord.abc.Messageable | None = None,
+        announce: bool = False,
+    ) -> tuple[int, int]:
+        min_score = self.config.matching.min_score
+        rows = self.db.conn.execute(
+            "SELECT * FROM jobs WHERE score >= ? AND notified = 0 ORDER BY score DESC",
+            (min_score,),
+        ).fetchall()
+
+        if not rows:
+            return 0, 0
+
+        if announce and channel is not None:
+            await channel.send(f"🔄 Retrying {len(rows)} unnotified job(s)...")
+
+        sent = 0
+        job_ids: list[int] = []
+        for row in rows:
+            job = JobListing(
+                external_id=row["external_id"],
+                title=row["title"],
+                company=row["company"],
+                location=row["location"],
+                url=row["url"],
+                description=row["description"] or "",
+                salary_min=row["salary_min"],
+                salary_max=row["salary_max"],
+                salary_currency=row["salary_currency"] or "CAD",
+                job_type=row["job_type"],
+                is_remote=bool(row["is_remote"]),
+                source=row["source"] or "",
+                posted_at=row["posted_at"],
+            )
+            score = row["score"]
+            if await self.send_job_alert(job, score, row["id"]):
+                sent += 1
+                job_ids.append(row["id"])
+            await asyncio.sleep(1)
+
+        self.db.mark_notified(job_ids)
+        return len(rows), sent
 
     async def run_cycle(self):
         try:
