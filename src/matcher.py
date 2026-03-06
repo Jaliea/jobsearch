@@ -213,11 +213,15 @@ class JobMatcher:
     def score_batch(self, jobs: list[JobListing]) -> list[tuple[JobListing, float]]:
         self.profile = self.db.get_profile()
         self._profile_keywords = None
+        use_ai = self.config.has_gemini()
+        logger.info(f"Scoring {len(jobs)} job(s) ({'AI + keyword' if use_ai else 'keyword only'})...")
 
         scored = []
-        for job in jobs:
+        for i, job in enumerate(jobs, 1):
             s = self.score(job)
             scored.append((job, s))
+            if i % 5 == 0 or i == len(jobs):
+                logger.info(f"  Scored {i}/{len(jobs)} — latest: {job.title} ({s:.0f})")
             try:
                 row = self.db.conn.execute(
                     "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
@@ -228,4 +232,9 @@ class JobMatcher:
                 pass
 
         scored.sort(key=lambda x: x[1], reverse=True)
+        if scored:
+            scores = [s for _, s in scored]
+            logger.info(
+                f"  Score range: {min(scores):.0f} - {max(scores):.0f} (avg {sum(scores) / len(scores):.0f})"
+            )
         return scored
