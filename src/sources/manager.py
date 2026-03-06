@@ -155,7 +155,7 @@ class JobSourceManager:
 
             description_snippet = ""
             if job.description:
-                description_snippet = f"Description: {job.description[:1500]}\n"
+                description_snippet = f"Description: {job.description[:3000]}\n"
 
             prompt = (
                 "You are a job filter. Determine if this job listing should be FILTERED OUT "
