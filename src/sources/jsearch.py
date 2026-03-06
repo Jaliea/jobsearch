@@ -9,6 +9,12 @@ logger = logging.getLogger(__name__)
 
 PREFERRED_PUBLISHERS = {"linkedin", "indeed", "glassdoor", "glassdoor ca"}
 BLOCKED_PUBLISHERS = {"bebee", "learn4good", "jobrapido", "talent.com", "jooble", "careerjet"}
+_JSEARCH_PERIOD_MAP = {
+    "HOUR": "hourly",
+    "MONTH": "monthly",
+    "WEEK": "weekly",
+    "YEAR": "yearly",
+}
 
 
 def _pick_best_url(item: dict) -> str | None:
@@ -93,6 +99,7 @@ class JSearchSource(BaseJobSource):
         for item in data.get("data", []) or []:
             # Skip expired job listings
             expiration = item.get("job_offer_expiration_datetime_utc")
+            salary_period = item.get("job_salary_period")
             if expiration:
                 try:
                     exp_dt = datetime.fromisoformat(expiration.replace("Z", "+00:00"))
@@ -113,6 +120,7 @@ class JSearchSource(BaseJobSource):
                 salary_min=item.get("job_min_salary"),
                 salary_max=item.get("job_max_salary"),
                 salary_currency=item.get("job_salary_currency") or "CAD",
+                salary_interval=_JSEARCH_PERIOD_MAP.get((salary_period or "").upper()),
                 job_type=item.get("job_employment_type"),
                 is_remote=item.get("job_is_remote", False),
                 source="jsearch",
