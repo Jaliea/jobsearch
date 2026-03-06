@@ -39,19 +39,15 @@ def _normalize_salary(min_amt, max_amt, interval, currency):
         max_amt = None
 
     if min_amt is None and max_amt is None:
-        return None, None, currency or "CAD"
+        return None, None, currency or "CAD", None
 
-    multiplier = 1
-    if interval == "hourly":
-        multiplier = 2080
-    elif interval == "monthly":
-        multiplier = 12
-    elif interval == "weekly":
-        multiplier = 52
+    sal_min = round(min_amt) if min_amt else None
+    sal_max = round(max_amt) if max_amt else None
+    norm_interval = None
+    if interval in ("hourly", "monthly", "weekly", "yearly"):
+        norm_interval = interval
 
-    sal_min = round(min_amt * multiplier) if min_amt else None
-    sal_max = round(max_amt * multiplier) if max_amt else None
-    return sal_min, sal_max, currency or "CAD"
+    return sal_min, sal_max, currency or "CAD", norm_interval
 
 
 def _extract_job_type(job_type_val, description: str) -> str | None:
@@ -168,7 +164,7 @@ class JobSpySource(BaseJobSource):
 
             description = strip_markdown(str(_clean_nan(row.get("description")) or ""))
             interval = _clean_nan(row.get("interval"))
-            salary_min, salary_max, salary_currency = _normalize_salary(
+            salary_min, salary_max, salary_currency, salary_interval = _normalize_salary(
                 _clean_nan(row.get("min_amount")),
                 _clean_nan(row.get("max_amount")),
                 interval,
@@ -198,6 +194,7 @@ class JobSpySource(BaseJobSource):
                 salary_min=salary_min,
                 salary_max=salary_max,
                 salary_currency=salary_currency,
+                salary_interval=salary_interval,
                 job_type=_extract_job_type(_clean_nan(row.get("job_type")), description),
                 is_remote=is_remote,
                 source=source,

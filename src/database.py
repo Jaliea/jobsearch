@@ -39,6 +39,7 @@ class Database:
                 salary_min REAL,
                 salary_max REAL,
                 salary_currency TEXT DEFAULT 'CAD',
+                salary_interval TEXT,
                 job_type TEXT,
                 is_remote INTEGER DEFAULT 0,
                 source TEXT,
@@ -80,6 +81,11 @@ class Database:
             );
         """)
         self.conn.commit()
+        try:
+            self.conn.execute("ALTER TABLE jobs ADD COLUMN salary_interval TEXT")
+            self.conn.commit()
+        except Exception:
+            pass
 
     def get_profile(self) -> dict:
         row = self.conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()

@@ -268,6 +268,7 @@ class JobSearchBot(discord.Client):
                     salary_min=row.get("salary_min"),
                     salary_max=row.get("salary_max"),
                     salary_currency=row.get("salary_currency", "CAD"),
+                    salary_interval=row.get("salary_interval"),
                     job_type=row.get("job_type"),
                     is_remote=bool(row.get("is_remote")),
                     source=row.get("source", ""),

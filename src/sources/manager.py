@@ -240,6 +240,7 @@ class JobSourceManager:
                                     salary_min=job.salary_min,
                                     salary_max=job.salary_max,
                                     salary_currency=job.salary_currency,
+                                    salary_interval=job.salary_interval,
                                     job_type=job.job_type,
                                     is_remote=job.is_remote,
                                     source=job.source,

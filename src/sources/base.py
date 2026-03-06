@@ -16,6 +16,7 @@ class JobListing:
     salary_min: float | None = None
     salary_max: float | None = None
     salary_currency: str = "CAD"
+    salary_interval: str | None = None
     job_type: str | None = None
     is_remote: bool = False
     source: str = ""

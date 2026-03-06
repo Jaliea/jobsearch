@@ -21,12 +21,20 @@ def _color_from_score(score: float) -> int:
 
 def _format_salary(job: JobListing) -> str:
     currency = job.salary_currency or "CAD"
+    interval = getattr(job, "salary_interval", None)
+    suffix_map = {
+        "hourly": "/hr",
+        "monthly": "/mo",
+        "weekly": "/wk",
+        "yearly": "/yr",
+    }
+    suffix = suffix_map.get(interval, "")
     if job.salary_min and job.salary_max:
-        return f"${job.salary_min:,.0f} - ${job.salary_max:,.0f} {currency}"
+        return f"${job.salary_min:,.0f} - ${job.salary_max:,.0f}{suffix} {currency}"
     elif job.salary_min:
-        return f"From ${job.salary_min:,.0f} {currency}"
+        return f"From ${job.salary_min:,.0f}{suffix} {currency}"
     elif job.salary_max:
-        return f"Up to ${job.salary_max:,.0f} {currency}"
+        return f"Up to ${job.salary_max:,.0f}{suffix} {currency}"
     return "Not listed"
 
 
