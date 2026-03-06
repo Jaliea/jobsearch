@@ -220,5 +220,15 @@ class Database:
         )
         self.conn.commit()
 
+    def get_feedback_signals(self) -> list[dict]:
+        """Get all reactions joined with job data for feedback scoring."""
+        rows = self.conn.execute("""
+            SELECT j.title, j.company, j.description, j.job_type, j.location,
+                   jr.reaction_type, jr.emoji
+            FROM job_reactions jr
+            JOIN jobs j ON j.id = jr.job_id
+        """).fetchall()
+        return [dict(r) for r in rows]
+
     def close(self):
         self.conn.close()
