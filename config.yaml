@@ -182,10 +182,10 @@ blacklist:
     - "addiction"
     - "disease control"
     - "study abroad"
-    - "bilingual"
-    - "fluent in french"
-    - "fluent in mandarin"
-    - "fluent in cantonese"
-    - "second language"
-    - "multilingual"
   max_experience_years: 4
+  ai_filter:
+    enabled: true
+    dealbreakers:
+      - "Requires fluency or proficiency in any language other than English"
+      - "Construction, trades, physical installation, or manual labor industry (includes solar/clean energy installation, HVAC, roofing, plumbing)"
+      - "Requires government security clearance"
