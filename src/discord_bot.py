@@ -106,11 +106,12 @@ class JobSearchBot(discord.Client):
             return False
 
         location_val = job.location or ("🌐 Remote" if job.is_remote else "Not specified")
+        pitch = await asyncio.to_thread(self._helper_notifier._generate_candidate_pitch, job)
         embed = discord.Embed(
             title=f"🎯 {job.title}",
             url=job.url or None,
             color=_color_from_score(score),
-            description=self._helper_notifier._generate_candidate_pitch(job),
+            description=pitch,
             timestamp=datetime.now(timezone.utc),
         )
         embed.add_field(name="🏢 Company", value=job.company or "Not specified", inline=True)
@@ -215,13 +216,13 @@ class JobSearchBot(discord.Client):
     async def run_cycle(self):
         try:
             logger.info("Starting job check cycle...")
-            new_jobs = self.source_manager.fetch_new_jobs()
+            new_jobs = await asyncio.to_thread(self.source_manager.fetch_new_jobs)
             logger.info(f"Found {len(new_jobs)} new job(s)")
 
             if not new_jobs:
                 return
 
-            scored = self.matcher.score_batch(new_jobs)
+            scored = await asyncio.to_thread(self.matcher.score_batch, new_jobs)
             min_score = self.config.matching.min_score
             qualified = [(job, score) for job, score in scored if score >= min_score]
             logger.info(f"{len(qualified)} job(s) above threshold ({min_score})")
@@ -287,7 +288,7 @@ class JobSearchBot(discord.Client):
     async def _refresh_titles(self):
         try:
             logger.info("Running daily AI title refresh...")
-            new_titles = self.title_generator.refresh_titles()
+            new_titles = await asyncio.to_thread(self.title_generator.refresh_titles)
             logger.info(f"AI title refresh complete: {len(new_titles)} title(s) generated")
         except Exception as e:
             logger.exception(f"Error in AI title refresh: {e}")
