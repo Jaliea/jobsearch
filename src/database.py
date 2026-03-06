@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 class Database:
     def __init__(self, db_path: str = "data/jobsearch.db"):
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(db_path)
+        self.conn = sqlite3.connect(db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self._create_tables()
 
