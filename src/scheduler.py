@@ -96,16 +96,16 @@ class JobScheduler:
 
             if qualified and self.notifier.webhook_url:
                 logger.info(
-                    f"[Step 4/4] Sending up to {min(len(qualified), self.config.notifications.max_per_cycle)} notification(s)..."
+                    f"[Step 4/4] Sending {len(qualified)} notification(s)..."
                 )
                 t0 = time.time()
-                sent = self.notifier.send_batch(qualified, self.config.notifications.max_per_cycle)
+                sent = self.notifier.send_batch(qualified)
                 logger.info(
                     f"[Step 4/4] Complete — sent {sent} notification(s) ({time.time() - t0:.1f}s)"
                 )
 
                 job_ids = []
-                for job, _ in qualified[: self.config.notifications.max_per_cycle]:
+                for job, _ in qualified:
                     row = self.db.conn.execute(
                         "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
                     ).fetchone()

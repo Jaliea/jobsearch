@@ -131,12 +131,12 @@ def cmd_check_now(args):
         print(f"  [{marker}] {score:5.1f}  {job.title} at {job.company or 'Unknown'}")
 
     if qualified and config.has_discord():
-        print(f"\nSending {min(len(qualified), config.notifications.max_per_cycle)} notification(s)...")
-        sent = notifier.send_batch(qualified, config.notifications.max_per_cycle)
+        print(f"\nSending {len(qualified)} notification(s)...")
+        sent = notifier.send_batch(qualified)
         print(f"Sent {sent} Discord notification(s)")
 
         job_ids = []
-        for job, _ in qualified[: config.notifications.max_per_cycle]:
+        for job, _ in qualified:
             row = db.conn.execute(
                 "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
             ).fetchone()

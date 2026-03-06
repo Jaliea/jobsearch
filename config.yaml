@@ -119,7 +119,6 @@ matching:
     - "lifestyle brand"
 
 notifications:
-  max_per_cycle: 10
   daily_digest: true
   digest_time: "19:00"
 

@@ -149,8 +149,8 @@ class DiscordNotifier:
         payload = {"embeds": [embed]}
         return self._post(payload)
 
-    def send_batch(self, scored_jobs: list[tuple[JobListing, float]], max_per_cycle: int = 10) -> int:
-        to_send = list(reversed(scored_jobs[:max_per_cycle]))
+    def send_batch(self, scored_jobs: list[tuple[JobListing, float]]) -> int:
+        to_send = list(reversed(scored_jobs))
         sent = 0
         for i, (job, score) in enumerate(to_send, 1):
             logger.info(f"  Sending notification {i}/{len(to_send)}: {job.title} (score: {score:.0f})")
