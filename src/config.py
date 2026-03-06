@@ -36,6 +36,8 @@ class Config:
         self.openai_api_key = os.getenv("OPENAI_API_KEY", "")
         self.gemini_api_key = os.getenv("GEMINI_API_KEY", "")
         self.discord_webhook_url = os.getenv("DISCORD_WEBHOOK_URL", "")
+        self.discord_bot_token = os.getenv("DISCORD_BOT_TOKEN", "")
+        self.discord_channel_id = os.getenv("DISCORD_CHANNEL_ID", "")
         self.database_path = os.getenv("DATABASE_PATH", "data/jobsearch.db")
 
     def has_jsearch(self) -> bool:
@@ -61,3 +63,6 @@ class Config:
 
     def has_discord(self) -> bool:
         return bool(self.discord_webhook_url)
+
+    def has_discord_bot(self) -> bool:
+        return bool(self.discord_bot_token and self.discord_channel_id)

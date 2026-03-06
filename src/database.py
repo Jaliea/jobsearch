@@ -61,6 +61,23 @@ class Database:
                 title TEXT NOT NULL,
                 generated_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS job_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                job_id INTEGER NOT NULL REFERENCES jobs(id),
+                message_id INTEGER NOT NULL,
+                sent_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS job_reactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                job_id INTEGER NOT NULL REFERENCES jobs(id),
+                message_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                emoji TEXT NOT NULL,
+                reaction_type TEXT NOT NULL,
+                reacted_at TEXT NOT NULL
+            );
         """)
         self.conn.commit()
 
@@ -175,6 +192,33 @@ class Database:
         """Return all current AI-generated search titles."""
         rows = self.conn.execute("SELECT title FROM ai_search_titles").fetchall()
         return [row["title"] for row in rows]
+
+    def store_job_message(self, job_id: int, message_id: int):
+        now = datetime.now(timezone.utc).isoformat()
+        self.conn.execute(
+            "INSERT INTO job_messages (job_id, message_id, sent_at) VALUES (?, ?, ?)",
+            (job_id, message_id, now),
+        )
+        self.conn.commit()
+
+    def get_job_id_by_message(self, message_id: int) -> int | None:
+        row = self.conn.execute(
+            "SELECT job_id FROM job_messages WHERE message_id = ?", (message_id,)
+        ).fetchone()
+        return row["job_id"] if row else None
+
+    def store_reaction(self, job_id: int, message_id: int, user_id: int, emoji: str, reaction_type: str):
+        now = datetime.now(timezone.utc).isoformat()
+        self.conn.execute(
+            "DELETE FROM job_reactions WHERE message_id = ? AND user_id = ?",
+            (message_id, user_id),
+        )
+        self.conn.execute(
+            "INSERT INTO job_reactions (job_id, message_id, user_id, emoji, reaction_type, reacted_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (job_id, message_id, user_id, emoji, reaction_type, now),
+        )
+        self.conn.commit()
 
     def close(self):
         self.conn.close()
