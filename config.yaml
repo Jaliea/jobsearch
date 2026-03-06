@@ -162,6 +162,9 @@ blacklist:
     # Inventory / storage
     - "inventory"
     - "storage"
+    # Co-op positions (not eligible)
+    - "co-op"
+    - "coop"
     # Senior executive (experience level mismatch)
     - "VP"
     - "Vice President"
