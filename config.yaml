@@ -212,3 +212,5 @@ blacklist:
       - "Requires enrollment in a university/college co-op program (co-op student positions) — staff roles that advise or manage co-op programs are fine"
       - "Requires a specific professional certification or designation as mandatory (e.g., PMP, PgMP, CAPM, CPA, CFA, PE, SHRM-CP, Six Sigma Black Belt, ITIL). Ignore if certifications are listed as 'preferred' or 'an asset' — only filter when explicitly required."
       - "Requires specialized legal, regulatory, or compliance knowledge, expertise, or background (e.g., contract law, IP law, GDPR, licensing agreements)"
+      - "Requires 4 or more years of professional experience as a mandatory minimum (e.g., '5+ years required', 'minimum 4 years'). Ignore if experience is listed as 'preferred' or 'an asset' — only filter when explicitly required as a minimum."
+      - "Requires a Master's degree, PhD, or other advanced/graduate degree as a mandatory minimum qualification. Ignore if listed as 'preferred', 'an asset', or 'a plus' — only filter when explicitly required."
