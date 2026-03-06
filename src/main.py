@@ -10,6 +10,7 @@ from src.matcher import JobMatcher
 from src.notifier import DiscordNotifier
 from src.scheduler import JobScheduler
 from src.profile import ProfileManager
+from src.title_generator import TitleGenerator
 
 
 def setup_logging():
@@ -53,6 +54,11 @@ def main():
     source_manager = JobSourceManager(config, db)
     matcher = JobMatcher(db, config)
     notifier = DiscordNotifier(config.discord_webhook_url, config, db)
+    title_generator = TitleGenerator(config, db)
+
+    if not db.get_ai_search_titles():
+        logger.info("No AI search titles found — running initial refresh...")
+        title_generator.refresh_titles()
 
     if not source_manager.sources:
         logger.warning("No job sources available — check your API keys in .env")
@@ -61,7 +67,7 @@ def main():
         logger.warning("No Discord webhook URL — notifications will be skipped")
 
     logger.info("Running initial check cycle...")
-    scheduler = JobScheduler(config, db, source_manager, matcher, notifier)
+    scheduler = JobScheduler(config, db, source_manager, matcher, notifier, title_generator)
     scheduler.run_cycle()
 
     logger.info("Starting scheduled checks...")

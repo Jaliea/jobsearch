@@ -194,7 +194,16 @@ class JobSourceManager:
 
     def fetch_new_jobs(self) -> list[JobListing]:
         all_jobs = []
-        titles = self.config.search.titles
+        config_titles = list(self.config.search.titles)
+        ai_titles = self.db.get_ai_search_titles()
+        seen = {t.lower().strip() for t in config_titles}
+        for t in ai_titles:
+            if t.lower().strip() not in seen:
+                config_titles.append(t)
+                seen.add(t.lower().strip())
+        titles = config_titles
+        if ai_titles:
+            logger.info(f"Searching with {len(self.config.search.titles)} config + {len(ai_titles)} AI-generated title(s)")
         locations = getattr(self.config.search, "locations", [""])
 
         for source in self.sources:

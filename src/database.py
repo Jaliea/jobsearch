@@ -55,6 +55,12 @@ class Database:
                 channel TEXT DEFAULT 'discord',
                 status TEXT DEFAULT 'sent'
             );
+
+            CREATE TABLE IF NOT EXISTS ai_search_titles (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                generated_at TEXT NOT NULL
+            );
         """)
         self.conn.commit()
 
@@ -153,6 +159,22 @@ class Database:
             "SELECT * FROM jobs ORDER BY fetched_at DESC LIMIT ?", (limit,)
         ).fetchall()
         return [dict(r) for r in rows]
+
+    def replace_ai_search_titles(self, titles: list[str]):
+        """Clear old AI titles and insert new ones."""
+        now = datetime.now(timezone.utc).isoformat()
+        self.conn.execute("DELETE FROM ai_search_titles")
+        for title in titles:
+            self.conn.execute(
+                "INSERT INTO ai_search_titles (title, generated_at) VALUES (?, ?)",
+                (title, now),
+            )
+        self.conn.commit()
+
+    def get_ai_search_titles(self) -> list[str]:
+        """Return all current AI-generated search titles."""
+        rows = self.conn.execute("SELECT title FROM ai_search_titles").fetchall()
+        return [row["title"] for row in rows]
 
     def close(self):
         self.conn.close()
