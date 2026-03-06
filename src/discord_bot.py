@@ -132,9 +132,9 @@ class JobSearchBot(discord.Client):
             logger.error(f"Failed to send job alert for {job.external_id}: {e}")
             return False
 
-    async def send_batch(self, scored_jobs: list[tuple[JobListing, float]], max_per_cycle: int = 10) -> int:
+    async def send_batch(self, scored_jobs: list[tuple[JobListing, float]]) -> int:
         sent = 0
-        for job, score in reversed(scored_jobs[:max_per_cycle]):
+        for job, score in reversed(scored_jobs):
             row = self.db.conn.execute(
                 "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
             ).fetchone()
@@ -228,11 +228,11 @@ class JobSearchBot(discord.Client):
             logger.info(f"{len(qualified)} job(s) above threshold ({min_score})")
 
             if qualified:
-                sent = await self.send_batch(qualified, self.config.notifications.max_per_cycle)
+                sent = await self.send_batch(qualified)
                 logger.info(f"Sent {sent} Discord notification(s)")
 
                 job_ids = []
-                for job, _ in qualified[: self.config.notifications.max_per_cycle]:
+                for job, _ in qualified:
                     row = self.db.conn.execute(
                         "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
                     ).fetchone()

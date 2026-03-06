@@ -126,7 +126,6 @@ matching:
   keyword_weight: 0.4   # Weight for keyword score when blending
 
 notifications:
-  max_per_cycle: 10     # Max individual alerts per check cycle
   daily_digest: true    # Enable daily digest
   digest_time: "18:00"  # When to send digest (in schedule timezone)
 
