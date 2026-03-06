@@ -119,7 +119,78 @@ class JobSourceManager:
                 logger.info(f"Filtered high-experience job: {job.title} (>{max_years} years)")
                 return True
 
+        # AI-powered filter (second pass — only if job survived keyword checks)
+        if self._is_ai_blacklisted(job):
+            return True
+
         return False
+
+    def _is_ai_blacklisted(self, job: JobListing) -> bool:
+        """Use Gemini AI to check job against natural-language dealbreakers."""
+        blacklist = getattr(self.config, 'blacklist', None)
+        if not blacklist:
+            return False
+
+        ai_filter = getattr(blacklist, 'ai_filter', None)
+        if not ai_filter or not getattr(ai_filter, 'enabled', False):
+            return False
+
+        if not self.config.gemini_api_key:
+            return False
+
+        dealbreakers = getattr(ai_filter, 'dealbreakers', [])
+        if not dealbreakers:
+            return False
+
+        if not job.title:
+            return False
+
+        try:
+            from google import genai
+            from google.genai import types
+
+            client = genai.Client(api_key=self.config.gemini_api_key)
+
+            dealbreakers_text = "\n".join(f"- {d}" for d in dealbreakers)
+
+            description_snippet = ""
+            if job.description:
+                description_snippet = f"Description: {job.description[:1500]}\n"
+
+            prompt = (
+                "You are a job filter. Determine if this job listing should be FILTERED OUT "
+                "based on the dealbreakers below.\n"
+                "\n"
+                f"Job: {job.title} at {job.company or 'Unknown'}\n"
+                f"Location: {job.location or 'Unknown'}\n"
+                f"{description_snippet}"
+                "\n"
+                f"Dealbreakers (filter if ANY clearly apply):\n{dealbreakers_text}\n"
+                "\n"
+                "Reply with ONLY the word \"FILTER\" or \"PASS\".\n"
+                "FILTER = at least one dealbreaker CLEARLY applies based on the listing.\n"
+                "PASS = none clearly apply, or it is ambiguous.\n"
+                "Be conservative — only FILTER when a dealbreaker is clearly evident. When in doubt, PASS."
+            )
+
+            response = client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    thinking_config=types.ThinkingConfig(thinking_budget=0)
+                ),
+            )
+            result = response.text.strip().upper()
+
+            if "FILTER" in result:
+                logger.info(f"AI filter blocked: {job.title} at {job.company}")
+                return True
+
+            return False
+
+        except Exception as e:
+            logger.warning(f"AI blacklist filter failed for '{job.title}': {e}")
+            return False
 
     def fetch_new_jobs(self) -> list[JobListing]:
         all_jobs = []
