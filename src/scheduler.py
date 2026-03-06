@@ -1,4 +1,5 @@
 import logging
+import time
 
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -66,23 +67,42 @@ class JobScheduler:
 
     def run_cycle(self):
         try:
-            logger.info("Starting job check cycle...")
+            cycle_start = time.time()
+            logger.info("=== Job Check Cycle Started ===")
 
+            logger.info("[Step 1/4] Fetching new jobs from all sources...")
+            t0 = time.time()
             new_jobs = self.source_manager.fetch_new_jobs()
-            logger.info(f"Found {len(new_jobs)} new job(s)")
+            logger.info(
+                f"[Step 1/4] Complete — {len(new_jobs)} new job(s) found ({time.time() - t0:.1f}s)"
+            )
 
             if not new_jobs:
+                logger.info("=== Cycle Complete — no new jobs to process ===")
                 return
 
+            logger.info(f"[Step 2/4] Scoring {len(new_jobs)} job(s)...")
+            t0 = time.time()
             scored = self.matcher.score_batch(new_jobs)
+            logger.info(
+                f"[Step 2/4] Complete — scored {len(scored)} job(s) ({time.time() - t0:.1f}s)"
+            )
 
             min_score = self.config.matching.min_score
             qualified = [(job, score) for job, score in scored if score >= min_score]
-            logger.info(f"{len(qualified)} job(s) above threshold ({min_score})")
+            logger.info(
+                f"[Step 3/4] Filtering — {len(qualified)} of {len(scored)} job(s) above threshold ({min_score})"
+            )
 
             if qualified and self.notifier.webhook_url:
+                logger.info(
+                    f"[Step 4/4] Sending up to {min(len(qualified), self.config.notifications.max_per_cycle)} notification(s)..."
+                )
+                t0 = time.time()
                 sent = self.notifier.send_batch(qualified, self.config.notifications.max_per_cycle)
-                logger.info(f"Sent {sent} Discord notification(s)")
+                logger.info(
+                    f"[Step 4/4] Complete — sent {sent} notification(s) ({time.time() - t0:.1f}s)"
+                )
 
                 job_ids = []
                 for job, _ in qualified[: self.config.notifications.max_per_cycle]:
@@ -92,24 +112,42 @@ class JobScheduler:
                     if row:
                         job_ids.append(row["id"])
                 self.db.mark_notified(job_ids)
+            else:
+                logger.info("[Step 4/4] Skipped — no qualified jobs or no webhook configured")
+
+            logger.info(f"=== Cycle Complete ({time.time() - cycle_start:.1f}s total) ===")
 
         except Exception as e:
             logger.exception(f"Error in job check cycle: {e}")
 
     def send_digest(self):
         try:
-            logger.info("Preparing daily digest...")
+            digest_start = time.time()
+            logger.info("=== Daily Digest Started ===")
 
+            logger.info("[Step 1/4] Loading digest window and score thresholds...")
+            t0 = time.time()
             min_score = self.config.matching.min_score
             digest_min = 30
+            logger.info(
+                f"[Step 1/4] Complete — using score range {digest_min}-{min_score} ({time.time() - t0:.1f}s)"
+            )
+
+            logger.info("[Step 2/4] Querying recent unnotified jobs...")
+            t0 = time.time()
             rows = self.db.get_recent_unnotified_jobs(
                 hours=24, min_score=digest_min, max_score=min_score
             )
+            logger.info(
+                f"[Step 2/4] Complete — found {len(rows)} candidate job(s) ({time.time() - t0:.1f}s)"
+            )
 
             if not rows:
-                logger.info("No jobs for daily digest")
+                logger.info("=== Daily Digest Complete — no jobs to include ===")
                 return
 
+            logger.info(f"[Step 3/4] Building digest payload from {len(rows)} job(s)...")
+            t0 = time.time()
             digest_jobs = []
             for row in rows:
                 job = JobListing(
@@ -128,15 +166,28 @@ class JobScheduler:
                     posted_at=row.get("posted_at"),
                 )
                 digest_jobs.append((job, row.get("score", 0)))
+            logger.info(
+                f"[Step 3/4] Complete — prepared {len(digest_jobs)} digest job(s) ({time.time() - t0:.1f}s)"
+            )
 
             if self.notifier.webhook_url:
+                logger.info("[Step 4/4] Sending daily digest notification...")
+                t0 = time.time()
                 success = self.notifier.send_daily_digest(digest_jobs)
                 if success:
                     job_ids = [row["id"] for row in rows[:10]]
                     self.db.mark_notified(job_ids)
-                    logger.info(f"Sent daily digest with {min(len(digest_jobs), 10)} job(s)")
+                    logger.info(
+                        f"[Step 4/4] Complete — sent digest with {min(len(digest_jobs), 10)} job(s) ({time.time() - t0:.1f}s)"
+                    )
                 else:
-                    logger.warning("Failed to send daily digest")
+                    logger.warning(
+                        f"[Step 4/4] Failed — digest send unsuccessful ({time.time() - t0:.1f}s)"
+                    )
+            else:
+                logger.info("[Step 4/4] Skipped — no webhook configured")
+
+            logger.info(f"=== Daily Digest Complete ({time.time() - digest_start:.1f}s total) ===")
 
         except Exception as e:
             logger.exception(f"Error in daily digest: {e}")

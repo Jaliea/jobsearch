@@ -205,18 +205,29 @@ class JobSourceManager:
         if ai_titles:
             logger.info(f"Searching with {len(self.config.search.titles)} config + {len(ai_titles)} AI-generated title(s)")
         locations = getattr(self.config.search, "locations", [""])
+        total_searches = len(self.sources) * len(titles) * len(locations)
+        search_num = 0
+        blacklisted_count = 0
+        duplicate_count = 0
 
         for source in self.sources:
+            logger.info(f"--- Source: {source.name} ---")
+            source_jobs = 0
             for title in titles:
                 for location in locations:
+                    search_num += 1
+                    location_display = location or "remote"
+                    logger.info(f"  Searching [{search_num}/{total_searches}] '{title}' in {location_display}...")
                     try:
                         jobs = source.fetch(title, location)
+                        new_from_query = 0
                         for job in jobs:
                             if self._is_blacklisted(job):
-                                logger.info(f"Filtered blacklisted job: {job.title} ({job.url})")
+                                blacklisted_count += 1
                                 continue
                             if not self.db.job_exists(job.external_id):
                                 if self.db.job_exists_by_title_company(job.title, job.company):
+                                    duplicate_count += 1
                                     logger.info(f"Filtered cross-source duplicate: {job.title} ({job.company})")
                                     continue
                                 row_id = self.db.insert_job(
@@ -237,8 +248,15 @@ class JobSourceManager:
                                 )
                                 if row_id:
                                     all_jobs.append(job)
+                                    new_from_query += 1
+                                    source_jobs += 1
+                        if jobs:
+                            logger.info(f"    → {len(jobs)} result(s), {new_from_query} new")
                     except Exception as e:
-                        logger.error(f"Error fetching from {source.name}: {e}")
+                        logger.error(f"  Error fetching from {source.name}: {e}")
+            logger.info(f"--- {source.name} complete: {source_jobs} new job(s) ---")
 
-        logger.info(f"Fetched {len(all_jobs)} new job(s) total from {len(self.sources)} source(s)")
+        logger.info(
+            f"Fetch summary: {len(all_jobs)} new, {blacklisted_count} blacklisted, {duplicate_count} duplicate(s)"
+        )
         return all_jobs
