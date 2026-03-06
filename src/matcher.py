@@ -20,6 +20,13 @@ TITLE_NORMALIZATIONS = {
     "eng": "engineer",
 }
 
+_REACTION_WEIGHTS = {
+    "excited_applied": 1.0,
+    "applied": 0.3,
+    "interested": 0.2,
+    "bad_match": -0.5,
+}
+
 
 def _normalize_title(title: str) -> str:
     t = title.lower().strip()
@@ -38,6 +45,7 @@ class JobMatcher:
         self.config = config
         self.profile = db.get_profile()
         self._profile_keywords: list[str] | None = None
+        self._feedback_profiles: tuple[dict[str, float], dict[str, float], dict[str, float]] | None = None
 
     def _get_profile_keywords(self) -> list[str]:
         if self._profile_keywords is None:
@@ -126,6 +134,72 @@ class JobMatcher:
             return 15.0
         return 0.0
 
+    def _build_feedback_profiles(
+        self, signals: list[dict] | None = None
+    ) -> tuple[dict[str, float], dict[str, float], dict[str, float]]:
+        """Build weighted token profiles from reaction history.
+
+        Returns (title_prefs, company_prefs, keyword_prefs) where each is
+        a dict mapping token -> cumulative weighted score.
+        """
+        if signals is None:
+            signals = self.db.get_feedback_signals()
+        if not signals:
+            return {}, {}, {}
+
+        title_prefs: dict[str, float] = {}
+        company_prefs: dict[str, float] = {}
+        keyword_prefs: dict[str, float] = {}
+
+        for sig in signals:
+            weight = _REACTION_WEIGHTS.get(sig["reaction_type"], 0)
+            if weight == 0:
+                continue
+
+            if sig["title"]:
+                for token in _tokenize(sig["title"]):
+                    title_prefs[token] = title_prefs.get(token, 0) + weight
+
+            if sig["company"]:
+                company = sig["company"].lower().strip()
+                company_prefs[company] = company_prefs.get(company, 0) + weight
+
+            if sig["description"]:
+                for token in _tokenize(sig["description"][:500]):
+                    keyword_prefs[token] = keyword_prefs.get(token, 0) + weight
+
+        return title_prefs, company_prefs, keyword_prefs
+
+    def _feedback_score(self, job: JobListing) -> float:
+        """Score adjustment based on similarity to previously reacted jobs."""
+        if self._feedback_profiles is None:
+            self._feedback_profiles = self._build_feedback_profiles()
+
+        title_prefs, company_prefs, keyword_prefs = self._feedback_profiles
+        if not title_prefs and not company_prefs and not keyword_prefs:
+            return 0.0
+
+        adjustment = 0.0
+
+        if job.title and title_prefs:
+            for token in _tokenize(job.title):
+                if token in title_prefs:
+                    adjustment += title_prefs[token] * 0.4
+
+        if job.company and company_prefs:
+            company = job.company.lower().strip()
+            if company in company_prefs:
+                adjustment += company_prefs[company] * 0.3
+
+        if job.description and keyword_prefs:
+            keywords = _tokenize(job.description[:500])
+            overlap_score = sum(keyword_prefs.get(token, 0) for token in keywords)
+            if keywords:
+                adjustment += (overlap_score / len(keywords)) * 0.3
+
+        max_boost = getattr(self.config.matching, "max_feedback_boost", 10)
+        return max(-max_boost, min(max_boost, adjustment))
+
     def _ai_score(self, job: JobListing) -> float | None:
         if not self.config.has_gemini():
             return None
@@ -206,13 +280,17 @@ class JobMatcher:
             if ai is not None:
                 ai_weight = getattr(self.config.matching, "ai_weight", 0.6)
                 kw_weight = getattr(self.config.matching, "keyword_weight", 0.4)
-                return ai * ai_weight + keyword_score * kw_weight
+                base = ai * ai_weight + keyword_score * kw_weight
+                return max(0.0, min(100.0, base + self._feedback_score(job)))
 
-        return keyword_score
+        return max(0.0, min(100.0, keyword_score + self._feedback_score(job)))
 
     def score_batch(self, jobs: list[JobListing]) -> list[tuple[JobListing, float]]:
         self.profile = self.db.get_profile()
         self._profile_keywords = None
+        feedback_signals = self.db.get_feedback_signals()
+        self._feedback_profiles = self._build_feedback_profiles(feedback_signals)
+        logger.info(f"Feedback profiles loaded: {len(feedback_signals)} reaction(s) from history")
         use_ai = self.config.has_gemini()
         logger.info(f"Scoring {len(jobs)} job(s) ({'AI + keyword' if use_ai else 'keyword only'})...")
 

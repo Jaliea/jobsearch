@@ -94,6 +94,7 @@ matching:
   use_ai_matching: true
   ai_weight: 0.6
   keyword_weight: 0.4
+  max_feedback_boost: 10
   preferred_industries:
     # Gaming & tech
     - "gaming"
