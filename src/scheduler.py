@@ -9,6 +9,7 @@ from src.sources.manager import JobSourceManager
 from src.sources.base import JobListing
 from src.matcher import JobMatcher
 from src.notifier import DiscordNotifier
+from src.title_generator import TitleGenerator
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,7 @@ class JobScheduler:
         source_manager: JobSourceManager,
         matcher: JobMatcher,
         notifier: DiscordNotifier,
+        title_generator: TitleGenerator,
     ):
         self.scheduler = BlockingScheduler()
         self.config = config
@@ -28,6 +30,7 @@ class JobScheduler:
         self.source_manager = source_manager
         self.matcher = matcher
         self.notifier = notifier
+        self.title_generator = title_generator
 
     def start(self):
         tz = self.config.schedule.business_hours.timezone
@@ -55,6 +58,13 @@ class JobScheduler:
                 id="daily_digest",
                 name="Daily Digest",
             )
+
+        self.scheduler.add_job(
+            self.refresh_titles,
+            CronTrigger(hour=7, minute=0, timezone=tz),
+            id="title_refresh",
+            name="Daily AI Title Refresh",
+        )
 
         logger.info("Scheduler started. Jobs scheduled:")
         for job in self.scheduler.get_jobs():
@@ -138,3 +148,11 @@ class JobScheduler:
 
         except Exception as e:
             logger.exception(f"Error in daily digest: {e}")
+
+    def refresh_titles(self):
+        try:
+            logger.info("Running daily AI title refresh...")
+            new_titles = self.title_generator.refresh_titles()
+            logger.info(f"AI title refresh complete: {len(new_titles)} title(s) generated")
+        except Exception as e:
+            logger.exception(f"Error in AI title refresh: {e}")
