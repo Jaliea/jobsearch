@@ -162,9 +162,6 @@ blacklist:
     # Inventory / storage
     - "inventory"
     - "storage"
-    # Co-op positions (not eligible)
-    - "co-op"
-    - "coop"
     # Senior executive (experience level mismatch)
     - "VP"
     - "Vice President"
@@ -190,3 +187,4 @@ blacklist:
       - "Requires fluency or proficiency in any language other than English"
       - "Construction, trades, physical installation, or manual labor industry (includes solar/clean energy installation, HVAC, roofing, plumbing)"
       - "Requires government security clearance"
+      - "Requires enrollment in a university/college co-op program (co-op student positions) — staff roles that advise or manage co-op programs are fine"
