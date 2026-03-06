@@ -69,18 +69,12 @@ class JobSearchBot(discord.Client):
             await self.run_cycle()
 
     def _start_scheduler(self):
-        tz = self.config.schedule.business_hours.timezone
+        tz = self.config.schedule.timezone
         self.scheduler.add_job(
             self.run_cycle,
-            CronTrigger(hour="8-17", minute=0, timezone=tz),
-            id="business_hours",
-            name="Business Hours Check",
-        )
-        self.scheduler.add_job(
-            self.run_cycle,
-            CronTrigger(hour="0,4,18,22", minute=0, timezone=tz),
-            id="off_hours",
-            name="Off-Hours Check",
+            CronTrigger(hour="12,18", minute=0, timezone=tz),
+            id="job_checks",
+            name="Scheduled Job Check",
         )
 
         if self.config.notifications.daily_digest:

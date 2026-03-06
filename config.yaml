@@ -123,12 +123,10 @@ notifications:
   digest_time: "18:00"
 
 schedule:
-  business_hours:
-    start: 8
-    end: 18
-    timezone: "America/Vancouver"
-  business_interval_minutes: 60
-  off_hours_interval_hours: 4
+  check_times:
+    - "12:00"
+    - "18:00"
+  timezone: "America/Vancouver"
 
 blacklist:
   domains:
