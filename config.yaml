@@ -120,7 +120,7 @@ matching:
 notifications:
   max_per_cycle: 10
   daily_digest: true
-  digest_time: "18:00"
+  digest_time: "19:00"
 
 schedule:
   check_times:
