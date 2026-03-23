@@ -119,6 +119,17 @@ class JobSourceManager:
                 logger.info(f"Filtered high-experience job: {job.title} (>{max_years} years)")
                 return True
 
+        # Location allowlist check
+        allowed_cities = getattr(self.config.search, 'allowed_cities', [])
+        if allowed_cities and job.location:
+            loc_lower = job.location.lower()
+            is_remote_location = job.is_remote or "remote" in loc_lower
+            if not is_remote_location:
+                city_match = any(city.lower() in loc_lower for city in allowed_cities)
+                if not city_match:
+                    logger.info(f"Filtered out-of-area job: {job.title} ({job.location})")
+                    return True
+
         # AI-powered filter (second pass — only if job survived keyword checks)
         if self._is_ai_blacklisted(job):
             return True

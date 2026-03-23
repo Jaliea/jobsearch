@@ -76,6 +76,12 @@ search:
   remote_country: "Canada"
   remote_only: false
   radius_km: 28
+  allowed_cities:
+    - "Vancouver"
+    - "Burnaby"
+    - "North Vancouver"
+    - "New Westminster"
+    - "Coquitlam"
 
 sources:
   jsearch:
@@ -230,6 +236,7 @@ blacklist:
   description_keywords:
     - "non-profit"
     - "nonprofit"
+    - "supply chain"
     - "addiction"
     - "disease control"
     - "study abroad"
