@@ -10,6 +10,8 @@ search:
     - "Events Coordinator"
     - "Community Engagement Coordinator"
     - "Product Coordinator"
+    - "Customer Success Coordinator"
+    - "Customer Success Associate"
   keywords:
     # Core skills (from resume)
     - "project management"
@@ -38,6 +40,11 @@ search:
     - "HR operations"
     - "HRIS"
     - "human resources"
+    # Customer success
+    - "customer success"
+    - "client success"
+    - "customer experience"
+    - "customer onboarding"
     # Education & student-facing
     - "higher education"
     - "program coordination"
