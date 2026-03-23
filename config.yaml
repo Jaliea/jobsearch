@@ -76,6 +76,13 @@ search:
   remote_country: "Canada"
   remote_only: false
   radius_km: 28
+  allowed_cities:
+    - "Vancouver"
+    - "Burnaby"
+    - "North Vancouver"
+    - "New Westminster"
+    - "Coquitlam"
+    - "Richmond"
 
 sources:
   jsearch:
@@ -195,6 +202,12 @@ blacklist:
     - "international student"
     - "export"
     - "supply chain"
+    # Logistics / supply chain adjacent
+    - "procurement"
+    - "warehouse"
+    # Finance / accounting
+    - "accounting"
+    - "bookkeeping"
     - "content operations"
     - "content specialist"
     - "content strategist"
@@ -204,7 +217,13 @@ blacklist:
     - "copywriter"
     - "copywriting"
     # Marketing
-    - "marketing"
+    - "marketing coordinator"
+    - "marketing manager"
+    - "marketing specialist"
+    - "marketing assistant"
+    - "marketing analyst"
+    - "marketing director"
+    - "marketing associate"
     - "social media manager"
     - "social media coordinator"
     - "SEO"
@@ -228,8 +247,7 @@ blacklist:
     - "office assistant"
     - "administrative assistant"
   description_keywords:
-    - "non-profit"
-    - "nonprofit"
+    - "supply chain"
     - "addiction"
     - "disease control"
     - "study abroad"
@@ -271,3 +289,4 @@ blacklist:
       - "Role is at or primarily serves K-12 schools, elementary schools, middle schools, high schools, summer camps, youth programs, daycare centers, or childcare organizations. Roles at higher education institutions (universities, colleges) or edtech companies serving higher education are fine."
       - "Role is primarily focused on marketing, social media management, SEO, content marketing, or advertising. Roles where marketing is a minor component of broader coordination, operations, or program management work are fine."
       - "Role is primarily basic administrative work such as reception, data entry, filing, answering phones, or general office support with no meaningful coordination, project management, or operations responsibilities. Coordinator roles that include some administrative duties alongside strategic work are fine."
+      - "Role is at a non-profit, nonprofit, or charitable organization as the employer. Jobs at for-profit companies that merely mention nonprofit partnerships, donations, or social impact initiatives are fine."
