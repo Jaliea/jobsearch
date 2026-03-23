@@ -122,9 +122,24 @@ class JobSourceManager:
         # Location allowlist check
         allowed_cities = getattr(self.config.search, 'allowed_cities', [])
         if allowed_cities and job.location:
+            # Skip check for remote / hybrid / country-level jobs
             loc_lower = job.location.lower()
-            is_remote_location = job.is_remote or "remote" in loc_lower
-            if not is_remote_location:
+            title_lower = (job.title or "").lower()
+            desc_start = (job.description or "")[:300].lower()
+
+            is_remote_location = (
+                job.is_remote
+                or "remote" in loc_lower
+                or "remote" in title_lower
+                or "hybrid" in title_lower
+                or "remote" in desc_start
+            )
+
+            # Also skip for country/province-level locations (not city-specific)
+            broad_locations = ["canada", "british columbia", "ontario", "alberta", "quebec", "manitoba", "saskatchewan", "nova scotia", "new brunswick", "nationwide"]
+            is_broad_location = any(bl in loc_lower for bl in broad_locations)
+
+            if not is_remote_location and not is_broad_location:
                 city_match = any(city.lower() in loc_lower for city in allowed_cities)
                 if not city_match:
                     logger.info(f"Filtered out-of-area job: {job.title} ({job.location})")
