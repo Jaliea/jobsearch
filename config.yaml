@@ -45,6 +45,10 @@ search:
     - "client success"
     - "customer experience"
     - "customer onboarding"
+    # Entry level
+    - "entry level"
+    - "new grad"
+    - "junior"
     # Education & student-facing
     - "higher education"
     - "program coordination"
@@ -201,6 +205,8 @@ blacklist:
     - "VP"
     - "Vice President"
     - "Chief "
+    - "Senior "
+    - "Director"
     # Specific bad fits from prior results
     - "security operations"
     - "food bank"
