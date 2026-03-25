@@ -260,6 +260,18 @@ blacklist:
     - "filing clerk"
     - "office assistant"
     - "administrative assistant"
+    # Retail
+    - "retail"
+    - "store manager"
+    - "store associate"
+    - "sales associate"
+    - "cashier"
+    - "merchandis"
+    # Sales (primary sales roles)
+    - "sales representative"
+    - "account executive"
+    - "business development representative"
+    - "sales agent"
   description_keywords:
     - "supply chain"
     - "addiction"
@@ -304,3 +316,4 @@ blacklist:
       - "Role is primarily focused on marketing, social media management, SEO, content marketing, or advertising. Roles where marketing is a minor component of broader coordination, operations, or program management work are fine."
       - "Role is primarily basic administrative work such as reception, data entry, filing, answering phones, or general office support with no meaningful coordination, project management, or operations responsibilities. Coordinator roles that include some administrative duties alongside strategic work are fine."
       - "Role is at a non-profit, nonprofit, or charitable organization as the employer. Jobs at for-profit companies that merely mention nonprofit partnerships, donations, or social impact initiatives are fine."
+      - "Role is primarily a sales position where selling, cold calling, lead generation, or meeting sales quotas is the main responsibility (e.g., Sales Representative, Account Executive, Business Development Representative). Roles where sales or upselling is a minor component alongside coordination, customer success, operations, or account management are fine — especially in B2B SaaS contexts."
