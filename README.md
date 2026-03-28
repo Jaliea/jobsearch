@@ -4,7 +4,24 @@ my job search starting March 2026
 
 Automated job search pipeline that fetches listings with JobSpy, scores them against your profile, and sends matching alerts to Discord.
 
-## Quick Start
+## How to Use This (for friends)
+
+1. **Fork this repo** — click the "Fork" button on GitHub
+2. **Edit `me/profile.yaml`** — this is the ONE file with all your settings:
+   - `about.summary` — describe your background (the AI uses this)
+   - `search.titles` — job titles you're looking for
+   - `search.keywords` — skills and buzzwords to match
+   - `search.locations` — where you want to work
+   - `matching.preferred_industries` — industries you care about
+   - `blacklist` — job types/keywords to filter out
+   - `schedule` — when to check and your timezone
+3. **Drop your resume** (PDF or TXT) in the `me/` folder
+4. **Set up Discord** — create a Discord bot or webhook ([instructions below](#discord-setup))
+5. **Deploy on Railway** — connect your fork and add environment variables ([instructions below](#deploy-on-railway))
+
+That's it! The bot will check for jobs on your schedule and send matches to your Discord.
+
+## Quick Start (local development)
 
 ```bash
 # 1. Clone and install
@@ -34,22 +51,11 @@ python -m src.cli run
 
 Drop your resume (`.pdf` or `.txt`) in `me/` so it can also be auto-loaded on startup.
 
-## Running the Bot
+Run the bot locally:
 
-**Local:**
 ```bash
 python -m src.cli run
 ```
-
-**Docker:**
-```bash
-docker-compose up -d
-```
-
-The scheduler runs automatically on a smart schedule:
-- **Business hours (8am–6pm PT):** checks every 60 minutes
-- **Off-hours:** checks every 4 hours
-- **Daily digest:** sent at configured time (default 6pm)
 
 ## CLI Commands
 
@@ -82,7 +88,18 @@ Jobs are scored 0–100 based on weighted signals:
 
 Jobs scoring above `min_score` (default 50) get individual Discord alerts. Jobs scoring 30–49 are included in the daily digest.
 
-## Discord Setup
+## Discord Setup {#discord-setup}
+
+### Bot Mode (recommended)
+1. Go to [discord.com/developers/applications](https://discord.com/developers/applications)
+2. Click **New Application**, name it, go to the **Bot** tab
+3. Click **Reset Token** and copy it → this is your `DISCORD_BOT_TOKEN`
+4. Under **Privileged Gateway Intents**, enable **Message Content Intent**
+5. Go to **OAuth2** → **URL Generator**, select `bot` scope with `Send Messages` + `Add Reactions` + `Read Message History` permissions
+6. Open the generated URL to invite the bot to your server
+7. Right-click your target channel → **Copy Channel ID** → this is your `DISCORD_CHANNEL_ID`
+
+### Webhook Mode (simpler, no reactions)
 
 1. Open your Discord server settings → **Integrations** → **Webhooks**
 2. Click **New Webhook**, name it, and select a channel
@@ -94,6 +111,19 @@ Alerts include rich embeds with:
 - Company, location, salary
 - Job type, match score, source
 - Color-coded by score (green ≥80, yellow 60–79, orange 50–59)
+
+## Deploy on Railway
+
+1. Go to [railway.com](https://railway.com) and sign in with GitHub
+2. Click **New Project** → **Deploy from GitHub repo** → select your fork
+3. Railway auto-detects the Dockerfile — no config needed
+4. Go to your service's **Variables** tab and add:
+   - `GEMINI_API_KEY` — get one free at [aistudio.google.com](https://aistudio.google.com/apikey)
+   - `DISCORD_BOT_TOKEN` — from the Discord Developer Portal
+   - `DISCORD_CHANNEL_ID` — right-click your channel → Copy Channel ID
+5. Deploy! The bot starts automatically on Railway's schedule.
+
+> **Tip:** Railway's free tier gives you 500 hours/month — more than enough for this bot.
 
 ## Configuration Reference
 
@@ -153,7 +183,7 @@ blacklist:
   max_experience_years: 4
 ```
 
-### Environment Variables (`.env`)
+## Environment Variables
 
 | Variable | Required | Description |
 |----------|----------|-------------|
@@ -163,26 +193,6 @@ blacklist:
 | `DISCORD_WEBHOOK_URL` | No | Webhook URL for webhook mode notifications |
 | `DATABASE_PATH` | No | SQLite DB path (default: `data/jobsearch.db`) |
 | `CONFIG_PATH` | No | Config file path (default: `me/profile.yaml`) |
-
-## Docker Deployment
-
-`docker-compose.yml` mounts:
-
-```yaml
-volumes:
-  - ./data:/app/data
-  - ./me:/app/me
-```
-
-Run:
-
-```bash
-docker-compose up -d
-docker-compose logs -f
-docker-compose down
-```
-
-Volumes persist the database (`data/`) and your personal profile/resume folder (`me/`) between restarts.
 
 ## Project Structure
 
