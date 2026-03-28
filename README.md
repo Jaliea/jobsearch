@@ -1,6 +1,6 @@
 # JobSearch Alert System
 
-Automated job search pipeline that scrapes job boards for relevant postings, scores them against your profile using AI, and sends matching alerts to Discord.
+Automated job search pipeline that scrapes job boards for relevant postings, scores them against your profile using AI, and sends matching alerts to Discord @ 12pm & 6pm.
 
 ## Quick Start
 
