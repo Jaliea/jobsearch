@@ -226,6 +226,9 @@ class JobMatcher:
             else:
                 candidate_context = "Recent graduate with coordination, operations, and event planning experience."
 
+            about_summary = getattr(self.config, 'about', None)
+            about_text = getattr(about_summary, 'summary', '') if about_summary else ''
+
             prompt = (
                 "Evaluate how well this job matches the candidate. Consider TWO dimensions:\n"
                 "1. DESIRE: How much would this candidate WANT this role? "
@@ -236,8 +239,7 @@ class JobMatcher:
                 f"Job: {job.title} at {job.company}\n"
                 f"Description: {job.description[:800]}\n"
                 "\n"
-                f"Candidate: Graduating university student with experience in operations coordination, "
-                f"event planning, research, and teaching. Entry-level (0-2 years professional experience).\n"
+                f"{f'Candidate: {about_text}' + chr(10) if about_text else ''}"
                 f"Skills: {skills}\n"
                 f"Interests: {interests}\n"
                 f"{candidate_context}\n"

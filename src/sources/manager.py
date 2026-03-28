@@ -3,8 +3,6 @@ import re
 from datetime import datetime, timezone
 
 from src.sources.base import JobListing
-from src.sources.jsearch import JSearchSource
-from src.sources.adzuna import AdzunaSource
 from src.sources.jobspy_source import JobSpySource
 
 logger = logging.getLogger(__name__)
@@ -52,20 +50,6 @@ class JobSourceManager:
         self.config = config
         self.db = db
         self.sources = []
-
-        jsearch = JSearchSource(config)
-        if jsearch.is_available():
-            self.sources.append(jsearch)
-            logger.info("JSearch source enabled")
-        else:
-            logger.info("JSearch source skipped (no API key)")
-
-        adzuna = AdzunaSource(config)
-        if adzuna.is_available():
-            self.sources.append(adzuna)
-            logger.info("Adzuna source enabled")
-        else:
-            logger.info("Adzuna source skipped (no API key)")
 
         jobspy = JobSpySource(config)
         if jobspy.is_available():
