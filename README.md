@@ -2,7 +2,7 @@ my job search starting March 2026
 
 # JobSearch Alert System
 
-Automated job search pipeline that fetches listings with JobSpy, scores them against your profile, and sends matching alerts to Discord.
+Automated job search pipeline that scrapes the web for relevant postings, scores them against your profile, and sends matching alerts to Discord.
 
 ## How to Use This (for friends)
 
