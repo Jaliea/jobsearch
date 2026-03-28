@@ -35,7 +35,7 @@ def main():
 
     pm = ProfileManager(db)
     if not pm.get_profile().get("resume_text", ""):
-        resumes_dir = Path("resumes")
+        resumes_dir = Path("me")
         if resumes_dir.is_dir():
             resume_files = sorted(
                 p for p in resumes_dir.iterdir()
@@ -45,9 +45,9 @@ def main():
                 logger.info(f"Auto-loading resume: {resume_files[0]}")
                 pm.load_resume(str(resume_files[0]))
             else:
-                logger.info("No PDF/TXT resumes found in resumes/ directory")
+                logger.info("No PDF/TXT resumes found in me/ directory")
         else:
-            logger.info("No resumes/ directory found — skipping auto-load")
+            logger.info("No me/ directory found — skipping auto-load")
     else:
         logger.info("Resume already loaded in profile")
 

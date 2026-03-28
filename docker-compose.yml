@@ -5,6 +5,5 @@ services:
     env_file: .env
     volumes:
       - ./data:/app/data
-      - ./resumes:/app/resumes
-      - ./config.yaml:/app/config.yaml
+      - ./me:/app/me
     restart: unless-stopped

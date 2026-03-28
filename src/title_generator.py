@@ -45,7 +45,9 @@ class TitleGenerator:
             elif resume_snippet:
                 candidate_context = f"Resume excerpt: {resume_snippet}"
             else:
-                candidate_context = "Recent graduate with coordination, operations, and event planning experience."
+                about_summary = getattr(self.config, 'about', None)
+                about_text = getattr(about_summary, 'summary', '') if about_summary else ''
+                candidate_context = f"About: {about_text}" if about_text else "No candidate background provided."
 
             prompt = (
                 "You are a job search assistant. Based on the candidate profile below, generate "

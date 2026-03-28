@@ -1,3 +1,16 @@
+# ╔══════════════════════════════════════════════════════════════╗
+# ║  YOUR JOB SEARCH PROFILE                                    ║
+# ║  Edit this file to personalize your job search.              ║
+# ║  Drop your resume (PDF or TXT) in this same folder (me/).   ║
+# ╚══════════════════════════════════════════════════════════════╝
+
+# --- About You ---
+# A short summary of your background. The AI uses this to understand
+# who you are when scoring jobs and generating pitches.
+about:
+  summary: "Graduating university student with experience in operations coordination, event planning, research, and teaching. Entry-level (0-2 years professional experience)."
+
+# --- What Jobs to Search For ---
 search:
   titles:
     - "People Operations Coordinator"
@@ -95,15 +108,8 @@ search:
     - "Coquitlam"
     - "Richmond"
 
+# --- Job Sources ---
 sources:
-  jsearch:
-    enabled: true
-    results_per_page: 10
-    pages: 1
-  adzuna:
-    enabled: true
-    results_per_page: 10
-    country: "ca"
   jobspy:
     linkedin: true
     indeed: true
@@ -113,6 +119,7 @@ sources:
     country: "canada"
     # proxies: "http://user:pass@host:port"  # Optional, uncomment if getting blocked
 
+# --- Matching & Scoring ---
 matching:
   min_score: 50
   use_ai_matching: true
@@ -158,16 +165,19 @@ matching:
     - "skincare"
     - "lifestyle brand"
 
+# --- Notifications ---
 notifications:
   daily_digest: true
   digest_time: "19:00"
 
+# --- Schedule ---
 schedule:
   check_times:
     - "12:00"
     - "18:00"
   timezone: "America/Vancouver"
 
+# --- Blacklist (jobs to filter out) ---
 blacklist:
   domains:
     - "emprego.pt"

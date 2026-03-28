@@ -3,10 +3,11 @@ __pycache__/
 *.pyo
 .env
 data/
-resumes/*
-!resumes/.gitkeep
-!resumes/*.pdf
-!resumes/*.txt
+me/*
+!me/.gitkeep
+!me/profile.yaml
+!me/*.pdf
+!me/*.txt
 *.egg-info/
 dist/
 build/
