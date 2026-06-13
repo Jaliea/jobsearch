@@ -8,21 +8,26 @@
 # A short summary of your background. The AI uses this to understand
 # who you are when scoring jobs and generating pitches.
 about:
-  summary: "Graduating university student with experience in operations coordination, event planning, research, and teaching. Entry-level (0-2 years professional experience)."
+  summary: "BSc Cognitive Systems candidate focused on project management and operations roles, with experience leading teaching-team operations, coordinating research studies, managing event/community programs, maintaining digital systems, and improving workflows across education, tech, and community settings. Entry-level/new-grad (0-2 years professional experience)."
 
 # --- What Jobs to Search For ---
 search:
   titles:
-    - "People Operations Coordinator"
-    - "People Operations Specialist"
-    - "HR Coordinator"
     - "Project Coordinator"
+    - "Project Management Coordinator"
     - "Program Coordinator"
     - "Program Associate"
     - "Operations Coordinator"
+    - "Operations Associate"
+    - "Business Operations Coordinator"
+    - "Business Operations Associate"
     - "Product Coordinator"
-    - "Customer Success Coordinator"
-    - "Customer Success Associate"
+    - "Product Operations Coordinator"
+    - "Product Operations Associate"
+    - "Associate Product Manager"
+    - "Implementation Coordinator"
+    - "Learning Operations Coordinator"
+    - "Research Operations Coordinator"
   keywords:
     # Core skills (from resume)
     - "project management"
@@ -40,22 +45,31 @@ search:
     - "onboarding"
     - "team leadership"
     - "cross-functional collaboration"
+    - "process improvement"
+    - "workflow improvement"
+    - "meeting minutes"
+    - "resource coordination"
     - "training and development"
     - "accessibility"
-    # People Ops / HR
-    - "employee experience"
-    - "talent acquisition"
-    - "HR programs"
-    - "people team"
-    - "employee engagement"
-    - "HR operations"
-    - "HRIS"
-    - "human resources"
-    # Customer success
+    # Product / project / operations
+    - "product operations"
+    - "business operations"
+    - "program operations"
+    - "project coordination"
+    - "implementation"
+    - "PMO"
+    - "stakeholder management"
+    - "requirements gathering"
+    - "user research"
+    - "HCI research"
+    - "research operations"
+    - "course operations"
+    # Customer / user-facing operations
     - "customer success"
     - "client success"
     - "customer experience"
     - "customer onboarding"
+    - "user success"
     # Entry level
     - "entry level"
     - "new grad"
@@ -119,11 +133,46 @@ sources:
 
 # --- Matching & Scoring ---
 matching:
-  min_score: 50
+  min_score: 60
   use_ai_matching: true
   ai_weight: 0.6
   keyword_weight: 0.4
   max_feedback_boost: 10
+  title_focus_keywords:
+    - "project"
+    - "program"
+    - "product"
+    - "operations"
+    - "implementation"
+    - "pmo"
+    - "business operations"
+    - "learning operations"
+    - "research operations"
+  title_penalty_keywords:
+    - "people & culture"
+    - "people and culture"
+    - "human resources"
+    - "hr coordinator"
+    - "hr assistant"
+    - "hr operations"
+    - "talent acquisition"
+    - "talent coordinator"
+    - "talent specialist"
+    - "talent operations"
+    - "recruiting"
+    - "recruitment"
+    - "admissions"
+    - "enrollment"
+    - "student information"
+    - "student engagement"
+    - "student services"
+    - "student support"
+    - "executive assistant"
+    - "office coordinator"
+    - "administrative coordinator"
+    - "marketing"
+    - "sales"
+    - "camp"
   preferred_industries:
     # Gaming & tech
     - "gaming"
@@ -162,6 +211,10 @@ matching:
     - "apparel"
     - "skincare"
     - "lifestyle brand"
+    # PM / ops-friendly companies
+    - "B2B SaaS"
+    - "developer tools"
+    - "product-led"
 
 # --- Notifications ---
 notifications:
@@ -216,6 +269,7 @@ blacklist:
     - "Chief "
     - "Senior "
     - "Director"
+    - "Head of"
     # Specific bad fits from prior results
     - "security operations"
     - "food bank"
@@ -236,8 +290,23 @@ blacklist:
     - "content manager"
     - "content coordinator"
     - "editorial"
+    - "editor"
     - "copywriter"
     - "copywriting"
+    # People / HR roles (not the current PM/operations target)
+    - "people & culture"
+    - "people and culture"
+    - "human resources"
+    - "HR coordinator"
+    - "HR assistant"
+    - "talent acquisition"
+    - "talent coordinator"
+    - "talent specialist"
+    - "talent operations"
+    - "HR operations"
+    - "recruiting coordinator"
+    - "recruiting specialist"
+    - "recruitment"
     # Marketing
     - "marketing coordinator"
     - "marketing manager"
@@ -253,6 +322,8 @@ blacklist:
     - "summer camp"
     - "camp counselor"
     - "camp coordinator"
+    - "camp program"
+    - "education coordinator"
     - "high school"
     - "elementary"
     - "middle school"
@@ -267,7 +338,12 @@ blacklist:
     - "data entry"
     - "filing clerk"
     - "office assistant"
+    - "office coordinator"
     - "administrative assistant"
+    - "administrative coordinator"
+    - "admin assistant"
+    - "IT administrator"
+    - "executive assistant"
     # Retail
     - "retail"
     - "store manager"
@@ -280,6 +356,22 @@ blacklist:
     - "account executive"
     - "business development representative"
     - "sales agent"
+    # Student-services/admissions roles are usually adjacent, not PM/ops
+    - "admissions advisor"
+    - "admissions specialist"
+    - "enrollment"
+    - "enrollment advisor"
+    - "enrollment specialist"
+    - "student information"
+    - "student engagement"
+    - "student services"
+    - "student support"
+    - "co-op program"
+    - "career advisor"
+    - "co-op career"
+    # One-off noisy event roles
+    - "match day only"
+    - "gate supervisor"
   description_keywords:
     - "supply chain"
     - "addiction"
@@ -308,6 +400,8 @@ blacklist:
     - "childcare"
     - "preschool"
     - "after-school program"
+    - "match day only"
+    - "primarily responsible for sales"
   max_experience_years: 4
   ai_filter:
     enabled: true

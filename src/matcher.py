@@ -39,6 +39,11 @@ def _tokenize(text: str) -> set[str]:
     return set(re.findall(r"\b[a-z]{2,}\b", text.lower()))
 
 
+def _contains_phrase(text: str, phrase: str) -> bool:
+    pattern = r"\b" + re.escape(phrase.lower()).replace(r"\ ", r"\s+") + r"\b"
+    return re.search(pattern, text.lower()) is not None
+
+
 class JobMatcher:
     def __init__(self, db: Database, config: Config):
         self.db = db
@@ -123,7 +128,7 @@ class JobMatcher:
 
         matched = 0
         for term in preferred:
-            if term.lower() in searchable:
+            if _contains_phrase(searchable, term):
                 matched += 1
 
         if matched >= 3:
@@ -133,6 +138,23 @@ class JobMatcher:
         elif matched == 1:
             return 15.0
         return 0.0
+
+    def _title_focus_adjustment(self, job: JobListing) -> float:
+        title = job.title or ""
+        if not title:
+            return 0.0
+
+        adjustment = 0.0
+        focus_keywords = getattr(self.config.matching, "title_focus_keywords", [])
+        penalty_keywords = getattr(self.config.matching, "title_penalty_keywords", [])
+
+        if any(_contains_phrase(title, term) for term in focus_keywords):
+            adjustment += 6.0
+
+        if any(_contains_phrase(title, term) for term in penalty_keywords):
+            adjustment -= 12.0
+
+        return adjustment
 
     def _build_feedback_profiles(
         self, signals: list[dict] | None = None
@@ -275,6 +297,7 @@ class JobMatcher:
             + self._industry_score(job)
             + self._skills_score(job)
             + self._description_relevance_score(job)
+            + self._title_focus_adjustment(job)
         )
 
         if self.config.has_gemini():
