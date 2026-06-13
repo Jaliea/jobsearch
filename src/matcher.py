@@ -276,7 +276,7 @@ class JobMatcher:
                 f"Skills: {skills}\n"
                 f"Interests: {interests}\n"
                 f"{candidate_context}\n"
-                f"Target industries (most important factor): {industries_str}\n"
+                f"Target industries/context (secondary to role type): {industries_str}\n"
                 "\n"
                 "Current search preferences:\n"
                 "- Primary target: entry-level/new-grad project management, program coordination, "
