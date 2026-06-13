@@ -133,7 +133,7 @@ sources:
 
 # --- Matching & Scoring ---
 matching:
-  min_score: 60
+  min_score: 50
   use_ai_matching: true
   ai_weight: 0.6
   keyword_weight: 0.4
@@ -173,6 +173,26 @@ matching:
     - "marketing"
     - "sales"
     - "camp"
+  title_penalty_exempt_context_keywords:
+    # People Ops / HR stays interesting when the company is AI-native
+    - "AI native"
+    - "AI-native"
+    - "artificial intelligence"
+    - "machine learning"
+    - "LLM"
+    - "generative AI"
+    - "automation"
+    - "agentic"
+    # Student advising/services stays interesting in familiar domains
+    - "UBC"
+    - "University of British Columbia"
+    - "Cognitive Systems"
+    - "computer science"
+    - "human-computer interaction"
+    - "HCI"
+    - "product management"
+    - "science"
+    - "research"
   preferred_industries:
     # Gaming & tech
     - "gaming"
@@ -270,6 +290,7 @@ blacklist:
     - "Senior "
     - "Director"
     - "Head of"
+    - "Intermediate "
     # Specific bad fits from prior results
     - "security operations"
     - "food bank"
@@ -293,20 +314,6 @@ blacklist:
     - "editor"
     - "copywriter"
     - "copywriting"
-    # People / HR roles (not the current PM/operations target)
-    - "people & culture"
-    - "people and culture"
-    - "human resources"
-    - "HR coordinator"
-    - "HR assistant"
-    - "talent acquisition"
-    - "talent coordinator"
-    - "talent specialist"
-    - "talent operations"
-    - "HR operations"
-    - "recruiting coordinator"
-    - "recruiting specialist"
-    - "recruitment"
     # Marketing
     - "marketing coordinator"
     - "marketing manager"
@@ -356,19 +363,6 @@ blacklist:
     - "account executive"
     - "business development representative"
     - "sales agent"
-    # Student-services/admissions roles are usually adjacent, not PM/ops
-    - "admissions advisor"
-    - "admissions specialist"
-    - "enrollment"
-    - "enrollment advisor"
-    - "enrollment specialist"
-    - "student information"
-    - "student engagement"
-    - "student services"
-    - "student support"
-    - "co-op program"
-    - "career advisor"
-    - "co-op career"
     # One-off noisy event roles
     - "match day only"
     - "gate supervisor"
@@ -412,6 +406,7 @@ blacklist:
       - "Requires enrollment in a university/college co-op program (co-op student positions) — staff roles that advise or manage co-op programs are fine"
       - "Requires a specific professional certification or designation as mandatory (e.g., PMP, PgMP, CAPM, CPA, CFA, PE, SHRM-CP, Six Sigma Black Belt, ITIL). Ignore if certifications are listed as 'preferred' or 'an asset' — only filter when explicitly required."
       - "Requires specialized legal, regulatory, or compliance knowledge, expertise, or background (e.g., contract law, IP law, GDPR, licensing agreements)"
+      - "Title or posting describes the role as Intermediate, mid-level, senior, lead, director, VP, or head-level."
       - "Requires 4 or more years of professional experience as a mandatory minimum (e.g., '5+ years required', 'minimum 4 years'). Ignore if experience is listed as 'preferred' or 'an asset' — only filter when explicitly required as a minimum."
       - "Requires a Master's degree, PhD, or other advanced/graduate degree as a mandatory minimum qualification. Ignore if listed as 'preferred', 'an asset', or 'a plus' — only filter when explicitly required."
       - "Role is at or primarily serves K-12 schools, elementary schools, middle schools, high schools, summer camps, youth programs, daycare centers, or childcare organizations. Roles at higher education institutions (universities, colleges) or edtech companies serving higher education are fine."
@@ -419,3 +414,5 @@ blacklist:
       - "Role is primarily basic administrative work such as reception, data entry, filing, answering phones, or general office support with no meaningful coordination, project management, or operations responsibilities. Coordinator roles that include some administrative duties alongside strategic work are fine."
       - "Role is at a non-profit, nonprofit, or charitable organization as the employer. Jobs at for-profit companies that merely mention nonprofit partnerships, donations, or social impact initiatives are fine."
       - "Role is primarily a sales position where selling, cold calling, lead generation, or meeting sales quotas is the main responsibility (e.g., Sales Representative, Account Executive, Business Development Representative). Roles where sales or upselling is a minor component alongside coordination, customer success, operations, or account management are fine — especially in B2B SaaS contexts."
+      - "People Operations, HR, recruiting, or talent roles at companies that are not clearly AI-native, AI-first, or building AI/automation products. PASS if the company/posting is clearly AI-native or AI/product-led."
+      - "Student advising, student services, enrollment, admissions, or career-advising roles outside familiar departments/domains. PASS if the role is within UBC, Cognitive Systems, Computer Science, HCI, product management, science, research, AI/technology, or another directly familiar academic/product domain."

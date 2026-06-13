@@ -147,11 +147,22 @@ class JobMatcher:
         adjustment = 0.0
         focus_keywords = getattr(self.config.matching, "title_focus_keywords", [])
         penalty_keywords = getattr(self.config.matching, "title_penalty_keywords", [])
+        exempt_context_keywords = getattr(
+            self.config.matching, "title_penalty_exempt_context_keywords", []
+        )
 
         if any(_contains_phrase(title, term) for term in focus_keywords):
             adjustment += 6.0
 
-        if any(_contains_phrase(title, term) for term in penalty_keywords):
+        has_penalty_keyword = any(_contains_phrase(title, term) for term in penalty_keywords)
+        searchable_context = " ".join(
+            part for part in [job.title, job.company, job.description] if part
+        )
+        has_exempt_context = any(
+            _contains_phrase(searchable_context, term) for term in exempt_context_keywords
+        )
+
+        if has_penalty_keyword and not has_exempt_context:
             adjustment -= 12.0
 
         return adjustment
