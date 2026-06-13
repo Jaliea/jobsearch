@@ -8,21 +8,26 @@
 # A short summary of your background. The AI uses this to understand
 # who you are when scoring jobs and generating pitches.
 about:
-  summary: "Graduating university student with experience in operations coordination, event planning, research, and teaching. Entry-level (0-2 years professional experience)."
+  summary: "BSc Cognitive Systems candidate focused on project management and operations roles, with experience leading teaching-team operations, coordinating research studies, managing event/community programs, maintaining digital systems, and improving workflows across education, tech, and community settings. Entry-level/new-grad (0-2 years professional experience)."
 
 # --- What Jobs to Search For ---
 search:
   titles:
-    - "People Operations Coordinator"
-    - "People Operations Specialist"
-    - "HR Coordinator"
     - "Project Coordinator"
+    - "Project Management Coordinator"
     - "Program Coordinator"
     - "Program Associate"
     - "Operations Coordinator"
+    - "Operations Associate"
+    - "Business Operations Coordinator"
+    - "Business Operations Associate"
     - "Product Coordinator"
-    - "Customer Success Coordinator"
-    - "Customer Success Associate"
+    - "Product Operations Coordinator"
+    - "Product Operations Associate"
+    - "Associate Product Manager"
+    - "Implementation Coordinator"
+    - "Learning Operations Coordinator"
+    - "Research Operations Coordinator"
   keywords:
     # Core skills (from resume)
     - "project management"
@@ -40,22 +45,31 @@ search:
     - "onboarding"
     - "team leadership"
     - "cross-functional collaboration"
+    - "process improvement"
+    - "workflow improvement"
+    - "meeting minutes"
+    - "resource coordination"
     - "training and development"
     - "accessibility"
-    # People Ops / HR
-    - "employee experience"
-    - "talent acquisition"
-    - "HR programs"
-    - "people team"
-    - "employee engagement"
-    - "HR operations"
-    - "HRIS"
-    - "human resources"
-    # Customer success
+    # Product / project / operations
+    - "product operations"
+    - "business operations"
+    - "program operations"
+    - "project coordination"
+    - "implementation"
+    - "PMO"
+    - "stakeholder management"
+    - "requirements gathering"
+    - "user research"
+    - "HCI research"
+    - "research operations"
+    - "course operations"
+    # Customer / user-facing operations
     - "customer success"
     - "client success"
     - "customer experience"
     - "customer onboarding"
+    - "user success"
     # Entry level
     - "entry level"
     - "new grad"
@@ -124,6 +138,61 @@ matching:
   ai_weight: 0.6
   keyword_weight: 0.4
   max_feedback_boost: 10
+  title_focus_keywords:
+    - "project"
+    - "program"
+    - "product"
+    - "operations"
+    - "implementation"
+    - "pmo"
+    - "business operations"
+    - "learning operations"
+    - "research operations"
+  title_penalty_keywords:
+    - "people & culture"
+    - "people and culture"
+    - "human resources"
+    - "hr coordinator"
+    - "hr assistant"
+    - "hr operations"
+    - "talent acquisition"
+    - "talent coordinator"
+    - "talent specialist"
+    - "talent operations"
+    - "recruiting"
+    - "recruitment"
+    - "admissions"
+    - "enrollment"
+    - "student information"
+    - "student engagement"
+    - "student services"
+    - "student support"
+    - "executive assistant"
+    - "office coordinator"
+    - "administrative coordinator"
+    - "marketing"
+    - "sales"
+    - "camp"
+  title_penalty_exempt_context_keywords:
+    # People Ops / HR stays interesting when the company is AI-native
+    - "AI native"
+    - "AI-native"
+    - "artificial intelligence"
+    - "machine learning"
+    - "LLM"
+    - "generative AI"
+    - "automation"
+    - "agentic"
+    # Student advising/services stays interesting in familiar domains
+    - "UBC"
+    - "University of British Columbia"
+    - "Cognitive Systems"
+    - "computer science"
+    - "human-computer interaction"
+    - "HCI"
+    - "product management"
+    - "science"
+    - "research"
   preferred_industries:
     # Gaming & tech
     - "gaming"
@@ -162,6 +231,10 @@ matching:
     - "apparel"
     - "skincare"
     - "lifestyle brand"
+    # PM / ops-friendly companies
+    - "B2B SaaS"
+    - "developer tools"
+    - "product-led"
 
 # --- Notifications ---
 notifications:
@@ -216,6 +289,8 @@ blacklist:
     - "Chief "
     - "Senior "
     - "Director"
+    - "Head of"
+    - "Intermediate"
     # Specific bad fits from prior results
     - "security operations"
     - "food bank"
@@ -236,6 +311,7 @@ blacklist:
     - "content manager"
     - "content coordinator"
     - "editorial"
+    - "editor"
     - "copywriter"
     - "copywriting"
     # Marketing
@@ -253,6 +329,8 @@ blacklist:
     - "summer camp"
     - "camp counselor"
     - "camp coordinator"
+    - "camp program"
+    - "education coordinator"
     - "high school"
     - "elementary"
     - "middle school"
@@ -267,7 +345,12 @@ blacklist:
     - "data entry"
     - "filing clerk"
     - "office assistant"
+    - "office coordinator"
     - "administrative assistant"
+    - "administrative coordinator"
+    - "admin assistant"
+    - "IT administrator"
+    - "executive assistant"
     # Retail
     - "retail"
     - "store manager"
@@ -280,6 +363,9 @@ blacklist:
     - "account executive"
     - "business development representative"
     - "sales agent"
+    # One-off noisy event roles
+    - "match day only"
+    - "gate supervisor"
   description_keywords:
     - "supply chain"
     - "addiction"
@@ -308,6 +394,8 @@ blacklist:
     - "childcare"
     - "preschool"
     - "after-school program"
+    - "match day only"
+    - "primarily responsible for sales"
   max_experience_years: 4
   ai_filter:
     enabled: true
@@ -318,6 +406,7 @@ blacklist:
       - "Requires enrollment in a university/college co-op program (co-op student positions) — staff roles that advise or manage co-op programs are fine"
       - "Requires a specific professional certification or designation as mandatory (e.g., PMP, PgMP, CAPM, CPA, CFA, PE, SHRM-CP, Six Sigma Black Belt, ITIL). Ignore if certifications are listed as 'preferred' or 'an asset' — only filter when explicitly required."
       - "Requires specialized legal, regulatory, or compliance knowledge, expertise, or background (e.g., contract law, IP law, GDPR, licensing agreements)"
+      - "Title or posting describes the role as Intermediate, mid-level, senior, lead, director, VP, or head-level."
       - "Requires 4 or more years of professional experience as a mandatory minimum (e.g., '5+ years required', 'minimum 4 years'). Ignore if experience is listed as 'preferred' or 'an asset' — only filter when explicitly required as a minimum."
       - "Requires a Master's degree, PhD, or other advanced/graduate degree as a mandatory minimum qualification. Ignore if listed as 'preferred', 'an asset', or 'a plus' — only filter when explicitly required."
       - "Role is at or primarily serves K-12 schools, elementary schools, middle schools, high schools, summer camps, youth programs, daycare centers, or childcare organizations. Roles at higher education institutions (universities, colleges) or edtech companies serving higher education are fine."
@@ -325,3 +414,5 @@ blacklist:
       - "Role is primarily basic administrative work such as reception, data entry, filing, answering phones, or general office support with no meaningful coordination, project management, or operations responsibilities. Coordinator roles that include some administrative duties alongside strategic work are fine."
       - "Role is at a non-profit, nonprofit, or charitable organization as the employer. Jobs at for-profit companies that merely mention nonprofit partnerships, donations, or social impact initiatives are fine."
       - "Role is primarily a sales position where selling, cold calling, lead generation, or meeting sales quotas is the main responsibility (e.g., Sales Representative, Account Executive, Business Development Representative). Roles where sales or upselling is a minor component alongside coordination, customer success, operations, or account management are fine — especially in B2B SaaS contexts."
+      - "People Operations, HR, recruiting, or talent roles at companies that are not clearly AI-native, AI-first, or building AI/automation products. PASS if the company/posting is clearly AI-native or AI/product-led."
+      - "Student advising, student services, enrollment, admissions, or career-advising roles outside familiar departments/domains. PASS if the role is within UBC, Cognitive Systems, Computer Science, HCI, product management, science, research, AI/technology, or another directly familiar academic/product domain."

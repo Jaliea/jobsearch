@@ -39,6 +39,11 @@ def _tokenize(text: str) -> set[str]:
     return set(re.findall(r"\b[a-z]{2,}\b", text.lower()))
 
 
+def _contains_phrase(text: str, phrase: str) -> bool:
+    pattern = r"\b" + re.escape(phrase.lower()).replace(r"\ ", r"\s+") + r"\b"
+    return re.search(pattern, text.lower()) is not None
+
+
 class JobMatcher:
     def __init__(self, db: Database, config: Config):
         self.db = db
@@ -123,7 +128,7 @@ class JobMatcher:
 
         matched = 0
         for term in preferred:
-            if term.lower() in searchable:
+            if _contains_phrase(searchable, term):
                 matched += 1
 
         if matched >= 3:
@@ -133,6 +138,34 @@ class JobMatcher:
         elif matched == 1:
             return 15.0
         return 0.0
+
+    def _title_focus_adjustment(self, job: JobListing) -> float:
+        title = job.title or ""
+        if not title:
+            return 0.0
+
+        adjustment = 0.0
+        focus_keywords = getattr(self.config.matching, "title_focus_keywords", [])
+        penalty_keywords = getattr(self.config.matching, "title_penalty_keywords", [])
+        exempt_context_keywords = getattr(
+            self.config.matching, "title_penalty_exempt_context_keywords", []
+        )
+
+        if any(_contains_phrase(title, term) for term in focus_keywords):
+            adjustment += 6.0
+
+        has_penalty_keyword = any(_contains_phrase(title, term) for term in penalty_keywords)
+        searchable_context = " ".join(
+            part for part in [job.title, job.company, job.description] if part
+        )
+        has_exempt_context = any(
+            _contains_phrase(searchable_context, term) for term in exempt_context_keywords
+        )
+
+        if has_penalty_keyword and not has_exempt_context:
+            adjustment -= 12.0
+
+        return adjustment
 
     def _build_feedback_profiles(
         self, signals: list[dict] | None = None
@@ -232,7 +265,7 @@ class JobMatcher:
             prompt = (
                 "Evaluate how well this job matches the candidate. Consider TWO dimensions:\n"
                 "1. DESIRE: How much would this candidate WANT this role? "
-                "(industry fit is the #1 priority, then company culture, then role type)\n"
+                "(role type is the #1 priority, then industry/company context, then culture)\n"
                 "2. CAPABILITY: How qualified is this candidate? "
                 "(skills overlap, experience level, tools they know)\n"
                 "\n"
@@ -243,14 +276,29 @@ class JobMatcher:
                 f"Skills: {skills}\n"
                 f"Interests: {interests}\n"
                 f"{candidate_context}\n"
-                f"Target industries (most important factor): {industries_str}\n"
+                f"Target industries/context (secondary to role type): {industries_str}\n"
+                "\n"
+                "Current search preferences:\n"
+                "- Primary target: entry-level/new-grad project management, program coordination, "
+                "product operations, business operations, implementation, learning operations, "
+                "and research operations roles.\n"
+                "- Student advising/services can be a good match only when the department/domain is "
+                "familiar: UBC, Cognitive Systems, Computer Science, HCI, product management, "
+                "science, research, AI, technology, or closely related academic/product domains.\n"
+                "- People Ops, HR, recruiting, and talent roles can be a good match only when the "
+                "company is clearly AI-native, AI-first, product-led, or building AI/automation products.\n"
+                "- Intermediate, mid-level, senior, lead, director, VP, and head-level roles should score "
+                "0-39 even if the industry is attractive.\n"
+                "- Generic admin, admissions/enrollment, non-AI HR/recruiting, marketing, retail, sales, "
+                "camp/youth, and one-off event staffing roles should score lower unless they clearly "
+                "include meaningful PM/operations ownership in one of the preferred contexts.\n"
                 "\n"
                 "Scoring guide:\n"
-                "90-100: Target industry + right role + candidate is qualified\n"
-                "75-89: Good industry match OR strong role/skills fit\n"
-                "60-74: Some alignment but missing industry fit or key qualifications\n"
-                "40-59: Limited alignment — wrong industry or significant skill gaps\n"
-                "0-39: Poor fit\n"
+                "90-100: Primary target role + preferred context/industry + candidate is qualified\n"
+                "75-89: Strong PM/ops/product/program fit, or an allowed HR/student-services exception with strong context\n"
+                "60-74: Some alignment but weaker context, generic coordination, or partial skills fit\n"
+                "40-59: Adjacent but not targeted, weak context, or likely noisy\n"
+                "0-39: Intermediate/senior or poor fit\n"
                 "\n"
                 "Reply with ONLY a number 0-100."
             )
@@ -275,6 +323,7 @@ class JobMatcher:
             + self._industry_score(job)
             + self._skills_score(job)
             + self._description_relevance_score(job)
+            + self._title_focus_adjustment(job)
         )
 
         if self.config.has_gemini():

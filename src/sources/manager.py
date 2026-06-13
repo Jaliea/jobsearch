@@ -180,7 +180,9 @@ class JobSourceManager:
                 "Reply with ONLY the word \"FILTER\" or \"PASS\".\n"
                 "FILTER = at least one dealbreaker CLEARLY applies based on the listing.\n"
                 "PASS = none clearly apply, or it is ambiguous.\n"
-                "Be conservative — only FILTER when a dealbreaker is clearly evident. When in doubt, PASS."
+                "Apply any exceptions written in the dealbreakers exactly, especially for AI-native "
+                "People Ops/HR roles and familiar-domain student advising roles. Be conservative — "
+                "only FILTER when a dealbreaker is clearly evident. When in doubt, PASS."
             )
 
             response = client.models.generate_content(
