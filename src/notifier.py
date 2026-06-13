@@ -64,7 +64,7 @@ class DiscordNotifier:
         self.db = db
 
     def _generate_candidate_pitch(self, job: JobListing) -> str:
-        """Generate an AI pitch for why the candidate is a good fit. Falls back to truncated description."""
+        """Generate a concise role summary plus fit note. Falls back to truncated description."""
         if not self.config.has_gemini():
             return _truncate(job.description, 300)
 
@@ -90,11 +90,14 @@ class DiscordNotifier:
                 candidate_context = f"About: {about_text}" if about_text else "No candidate background provided."
 
             prompt = (
-                "Based on the job posting and candidate profile below, write 2-3 concise sentences "
-                "explaining why this candidate would be a strong fit for this role. "
-                "Focus on specific matching skills and relevant experience. "
-                "Be enthusiastic but genuine. Do NOT use first person. "
-                "Keep it under 280 characters.\n\n"
+                "Based on the job posting and candidate profile below, write a concise Discord alert "
+                "description that helps the candidate decide whether to click the posting.\n\n"
+                "Format:\n"
+                "1. First sentence: summarize what the role does in plain language, including the "
+                "main function/team or responsibilities when available.\n"
+                "2. Optional second sentence: explain why this candidate could be a good fit using "
+                "specific matching experience or skills.\n\n"
+                "Do NOT write a generic hype pitch. Do NOT use first person. Keep it under 320 characters.\n\n"
                 f"Job: {job.title} at {job.company}\n"
                 f"Description: {job.description[:800]}\n\n"
                 f"Candidate skills: {skills}\n"
