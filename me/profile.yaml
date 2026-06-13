@@ -290,7 +290,7 @@ blacklist:
     - "Senior "
     - "Director"
     - "Head of"
-    - "Intermediate "
+    - "Intermediate"
     # Specific bad fits from prior results
     - "security operations"
     - "food bank"
