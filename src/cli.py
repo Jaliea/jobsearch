@@ -86,7 +86,7 @@ def cmd_fetch_jobs(args):
 
     config = Config()
     db = Database(config.database_path)
-    manager = JobSourceManager(config, db)
+    manager = JobSourceManager(config, db, demo=getattr(args, "demo", False))
     jobs = manager.fetch_new_jobs()
     print(f"\nFetched {len(jobs)} new job(s)")
     for j in jobs[:10]:
@@ -94,6 +94,79 @@ def cmd_fetch_jobs(args):
     if len(jobs) > 10:
         print(f"  ... and {len(jobs) - 10} more")
     db.close()
+
+
+def cmd_demo_cycle(config, db):
+    """Run a deterministic fetch->score->notify cycle on bundled fake listings.
+
+    No scraping, no API keys, no real companies — ideal for screenshots, GIFs,
+    and TikTok/Shorts footage. Re-runnable: alerts fire every time so you can
+    record multiple clean takes.
+    """
+    from datetime import datetime, timezone
+
+    from src.notifier import DiscordNotifier
+    from src.sources.demo_data import demo_scored
+
+    notifier = DiscordNotifier(config.discord_webhook_url, config, db)
+    scored = demo_scored()
+    scored.sort(key=lambda x: x[1], reverse=True)
+
+    print("[DEMO] Using bundled fake listings (no scraping, no real postings).")
+    print(f"[DEMO] Loaded {len(scored)} demo job(s)")
+
+    # Insert into the DB so scores show in show-jobs and reaction feedback works.
+    job_ids = {}
+    for job, score in scored:
+        if not db.job_exists(job.external_id):
+            db.insert_job(
+                external_id=job.external_id,
+                title=job.title,
+                company=job.company,
+                location=job.location,
+                url=job.url,
+                description=job.description,
+                salary_min=job.salary_min,
+                salary_max=job.salary_max,
+                salary_currency=job.salary_currency,
+                salary_interval=job.salary_interval,
+                job_type=job.job_type,
+                is_remote=job.is_remote,
+                source=job.source,
+                posted_at=job.posted_at,
+                fetched_at=datetime.now(timezone.utc).isoformat(),
+            )
+        row = db.conn.execute(
+            "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
+        ).fetchone()
+        if row:
+            job_ids[job.external_id] = row["id"]
+            db.update_job_score(row["id"], score)
+
+    min_score = config.matching.min_score
+    qualified = [(job, score) for job, score in scored if score >= min_score]
+    digest = [(job, score) for job, score in scored if 30 <= score < min_score]
+
+    print("\nAll scored jobs:")
+    for job, score in scored:
+        marker = "✓" if score >= min_score else " "
+        print(f"  [{marker}] {score:5.1f}  {job.title} at {job.company or 'Unknown'}")
+    print(f"\n{len(qualified)} job(s) above threshold ({min_score})")
+
+    if not config.has_discord():
+        print("\nNo Discord webhook configured — skipping notifications.")
+        print("Set DISCORD_WEBHOOK_URL in .env to see the alerts in Discord.")
+        return
+
+    if qualified:
+        print(f"\nSending {len(qualified)} alert(s)...")
+        sent = notifier.send_batch(qualified)
+        print(f"Sent {sent} Discord alert(s)")
+        db.mark_notified([job_ids[j.external_id] for j, _ in qualified if j.external_id in job_ids])
+
+    if digest and getattr(config.notifications, "daily_digest", False):
+        print(f"Sending daily digest ({len(digest)} job(s))...")
+        notifier.send_daily_digest(digest)
 
 
 def cmd_check_now(args):
@@ -105,6 +178,12 @@ def cmd_check_now(args):
 
     config = Config()
     db = Database(config.database_path)
+
+    if getattr(args, "demo", False):
+        cmd_demo_cycle(config, db)
+        db.close()
+        return
+
     source_manager = JobSourceManager(config, db)
     matcher = JobMatcher(db, config)
     notifier = DiscordNotifier(config.discord_webhook_url, config, db)
@@ -222,6 +301,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_profile.set_defaults(func=cmd_show_profile)
 
     p_fetch = sub.add_parser("fetch-jobs", help="Fetch jobs from all sources")
+    p_fetch.add_argument("--demo", action="store_true", help="Use bundled fake listings instead of scraping")
     p_fetch.set_defaults(func=cmd_fetch_jobs)
 
     p_jobs = sub.add_parser("show-jobs", help="Show jobs in database")
@@ -229,6 +309,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_jobs.set_defaults(func=cmd_show_jobs)
 
     p_check = sub.add_parser("check-now", help="Run a single fetch+match+notify cycle")
+    p_check.add_argument("--demo", action="store_true", help="Run on bundled fake listings (no scraping, no API keys) — great for demos/recordings")
     p_check.set_defaults(func=cmd_check_now)
 
     p_test = sub.add_parser("test-discord", help="Send a test message to Discord")

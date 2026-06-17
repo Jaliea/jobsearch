@@ -46,10 +46,17 @@ def _exceeds_experience(description: str, max_years: int) -> bool:
 
 
 class JobSourceManager:
-    def __init__(self, config, db):
+    def __init__(self, config, db, demo: bool = False):
         self.config = config
         self.db = db
         self.sources = []
+
+        if demo:
+            from src.sources.demo_data import DemoJobSource
+
+            self.sources.append(DemoJobSource(config))
+            logger.info("Demo source enabled (using bundled fake listings)")
+            return
 
         jobspy = JobSpySource(config)
         if jobspy.is_available():

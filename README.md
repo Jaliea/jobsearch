@@ -157,6 +157,7 @@ python -m src.cli run
 |---------|-------------|
 | `python -m src.cli run` | Start the scheduler (main run command) |
 | `python -m src.cli check-now` | Run a single fetch → match → notify cycle |
+| `python -m src.cli check-now --demo` | Run the full pipeline on bundled **fake** listings (no scraping, no API keys) — ideal for demos, screenshots, and recordings |
 | `python -m src.cli test-discord` | Send a test embed to verify webhook |
 | `python -m src.cli fetch-jobs` | Fetch jobs via JobSpy only (no scoring/notifying) |
 | `python -m src.cli load-resume <path>` | Load a resume (PDF or TXT), e.g. `me/resume.pdf` |
@@ -166,6 +167,22 @@ python -m src.cli run
 | `python -m src.cli show-jobs` | List jobs in the database |
 
 Add `-v` for verbose/debug logging.
+
+## Demo Mode
+
+Want to show the bot off — a screen recording, a TikTok/Short, screenshots for a portfolio — without exposing real job postings or needing any API keys?
+
+```bash
+python -m src.cli check-now --demo
+```
+
+This runs the **entire pipeline** (score → color-code → Discord alert → daily digest) on a bundled set of seven fictional listings (`src/sources/demo_data.py`). It's:
+
+- **Private** — every company, URL, and salary is made up. No real postings, no logos to blur.
+- **Repeatable** — the same jobs and scores every run, so you can re-shoot a take until it's clean.
+- **Zero-config** — works with no `GEMINI_API_KEY` and no resume. Add a `DISCORD_WEBHOOK_URL` (or bot token) to see the alerts land in Discord; without one it just prints the scored table.
+
+The demo set is designed to show the full color spread: two green (≥80), two yellow (60–79), one orange (50–59), and two that drop into the 30–49 daily digest. Edit `src/sources/demo_data.py` to customize the fake jobs or scores.
 
 ## Project Structure
 
