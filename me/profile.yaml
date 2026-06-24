@@ -187,6 +187,9 @@ matching:
   # Speed: how many jobs to AI-score in parallel (one Gemini call per job).
   # Scores are identical to serial scoring — this only overlaps the network waits.
   score_workers: 8
+  # Retry transient Gemini failures (rate limits / 5xx) with backoff so parallel
+  # scoring doesn't silently fall back to keyword-only and skew the ranking.
+  ai_max_retries: 3
   title_focus_keywords:
     - "project"
     - "program"
