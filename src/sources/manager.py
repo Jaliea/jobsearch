@@ -1,5 +1,6 @@
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
 
@@ -272,58 +273,77 @@ class JobSourceManager:
         else:
             search_stream = stream_name or "stream"
         total_searches = len(sources) * len(titles) * len(locations)
-        search_num = 0
         blacklisted_count = 0
         duplicate_count = 0
 
-        for source in sources:
+        # Scrapes are network-bound, so run them concurrently. Each (source, title,
+        # location) combination is an independent fetch; results are processed
+        # serially afterwards so all DB reads/writes stay on this thread.
+        jobspy_cfg = getattr(self.config.sources, "jobspy", None)
+        fetch_workers = max(1, int(getattr(jobspy_cfg, "fetch_workers", 1))) if jobspy_cfg else 1
+
+        tasks: list[tuple[Any, str, str]] = [
+            (source, title, location)
+            for source in sources
+            for title in titles
+            for location in locations
+        ]
+
+        def _do_fetch(task: tuple[Any, str, str]) -> tuple[Any, str, str, list[JobListing]]:
+            source, title, location = task
+            location_display = location or "remote"
+            logger.info(f"  Searching '{title}' in {location_display}...")
+            try:
+                return source, title, location, source.fetch(title, location)
+            except Exception as e:
+                logger.error(f"  Error fetching from {source.name}: {e}")
+                return source, title, location, []
+
+        if fetch_workers > 1 and len(tasks) > 1:
+            workers = min(fetch_workers, len(tasks))
+            logger.info(f"Fetching {total_searches} search(es) with {workers} parallel worker(s)")
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                results = list(executor.map(_do_fetch, tasks))
+        else:
+            results = [_do_fetch(task) for task in tasks]
+
+        search_num = 0
+        for source, title, location, jobs in results:
+            search_num += 1
             source_label = source.name if not stream_name else f"{source.name} [{stream_name}]"
-            logger.info(f"--- Source: {source_label} ---")
-            source_jobs = 0
-            for title in titles:
-                for location in locations:
-                    search_num += 1
-                    location_display = location or "remote"
-                    logger.info(f"  Searching [{search_num}/{total_searches}] '{title}' in {location_display}...")
-                    try:
-                        jobs = source.fetch(title, location)
-                        new_from_query = 0
-                        for job in jobs:
-                            if self._is_blacklisted(job, stream=stream):
-                                blacklisted_count += 1
-                                continue
-                            if not self.db.job_exists(job.external_id):
-                                if self.db.job_exists_by_title_company(job.title, job.company):
-                                    duplicate_count += 1
-                                    logger.info(f"Filtered cross-source duplicate: {job.title} ({job.company})")
-                                    continue
-                                row_id = self.db.insert_job(
-                                    external_id=job.external_id,
-                                    title=job.title,
-                                    company=job.company,
-                                    location=job.location,
-                                    url=job.url,
-                                    description=job.description,
-                                    salary_min=job.salary_min,
-                                    salary_max=job.salary_max,
-                                    salary_currency=job.salary_currency,
-                                    salary_interval=job.salary_interval,
-                                    job_type=job.job_type,
-                                    is_remote=job.is_remote,
-                                    source=job.source,
-                                    posted_at=job.posted_at,
-                                    fetched_at=datetime.now(timezone.utc).isoformat(),
-                                    search_stream=search_stream,
-                                )
-                                if row_id:
-                                    all_jobs.append(job)
-                                    new_from_query += 1
-                                    source_jobs += 1
-                        if jobs:
-                            logger.info(f"    → {len(jobs)} result(s), {new_from_query} new")
-                    except Exception as e:
-                        logger.error(f"  Error fetching from {source.name}: {e}")
-            logger.info(f"--- {source_label} complete: {source_jobs} new job(s) ---")
+            new_from_query = 0
+            for job in jobs:
+                if self._is_blacklisted(job, stream=stream):
+                    blacklisted_count += 1
+                    continue
+                if not self.db.job_exists(job.external_id):
+                    if self.db.job_exists_by_title_company(job.title, job.company):
+                        duplicate_count += 1
+                        logger.info(f"Filtered cross-source duplicate: {job.title} ({job.company})")
+                        continue
+                    row_id = self.db.insert_job(
+                        external_id=job.external_id,
+                        title=job.title,
+                        company=job.company,
+                        location=job.location,
+                        url=job.url,
+                        description=job.description,
+                        salary_min=job.salary_min,
+                        salary_max=job.salary_max,
+                        salary_currency=job.salary_currency,
+                        salary_interval=job.salary_interval,
+                        job_type=job.job_type,
+                        is_remote=job.is_remote,
+                        source=job.source,
+                        posted_at=job.posted_at,
+                        fetched_at=datetime.now(timezone.utc).isoformat(),
+                        search_stream=search_stream,
+                    )
+                    if row_id:
+                        all_jobs.append(job)
+                        new_from_query += 1
+            if jobs:
+                logger.info(f"    [{search_num}/{total_searches}] {source_label} '{title}': {len(jobs)} result(s), {new_from_query} new")
 
         logger.info(
             f"Fetch summary: {len(all_jobs)} new, {blacklisted_count} blacklisted, {duplicate_count} duplicate(s)"
