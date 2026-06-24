@@ -8,7 +8,7 @@
 # A short summary of your background. The AI uses this to understand
 # who you are when scoring jobs and generating pitches.
 about:
-  summary: "BSc Cognitive Systems candidate focused on project management and operations roles, with experience leading teaching-team operations, coordinating research studies, managing event/community programs, maintaining digital systems, and improving workflows across education, tech, and community settings. Entry-level/new-grad (0-2 years professional experience)."
+  summary: "BSc Cognitive Systems graduate focused on project management and operations roles, with experience leading teaching-team operations, coordinating research studies, managing event/community programs, maintaining digital systems, and improving workflows across education, tech, and community settings. Entry-level/new-grad (0-2 years professional experience)."
 
 # --- What Jobs to Search For ---
 search:
@@ -28,6 +28,16 @@ search:
     - "Implementation Coordinator"
     - "Learning Operations Coordinator"
     - "Research Operations Coordinator"
+    # Instructional design / curriculum / learning (primary interest)
+    - "Instructional Designer"
+    - "Instructional Design Coordinator"
+    - "Curriculum Developer"
+    - "Curriculum Designer"
+    - "Curriculum Coordinator"
+    - "Learning Experience Designer"
+    - "Learning Designer"
+    - "Learning and Development Coordinator"
+    - "Learning and Development Specialist"
   keywords:
     # Core skills (from resume)
     - "project management"
@@ -43,6 +53,15 @@ search:
     - "facilitation"
     - "workshop facilitation"
     - "onboarding"
+    # Instructional design / curriculum (primary interest)
+    - "instructional design"
+    - "curriculum development"
+    - "curriculum design"
+    - "learning design"
+    - "learning experience design"
+    - "learning and development"
+    - "AI in education"
+    - "educational technology"
     - "team leadership"
     - "cross-functional collaboration"
     - "process improvement"
@@ -148,6 +167,9 @@ matching:
     - "business operations"
     - "learning operations"
     - "research operations"
+    - "instructional"
+    - "curriculum"
+    - "learning"
   title_penalty_keywords:
     - "people & culture"
     - "people and culture"
@@ -366,6 +388,13 @@ blacklist:
     # One-off noisy event roles
     - "match day only"
     - "gate supervisor"
+    # Not full-time
+    - "internship"
+    - "part-time"
+    - "part time"
+    - "co-op"
+    - "volunteer"
+    - "seasonal"
   description_keywords:
     - "supply chain"
     - "addiction"
@@ -416,3 +445,4 @@ blacklist:
       - "Role is primarily a sales position where selling, cold calling, lead generation, or meeting sales quotas is the main responsibility (e.g., Sales Representative, Account Executive, Business Development Representative). Roles where sales or upselling is a minor component alongside coordination, customer success, operations, or account management are fine — especially in B2B SaaS contexts."
       - "People Operations, HR, recruiting, or talent roles at companies that are not clearly AI-native, AI-first, or building AI/automation products. PASS if the company/posting is clearly AI-native or AI/product-led."
       - "Student advising, student services, enrollment, admissions, or career-advising roles outside familiar departments/domains. PASS if the role is within UBC, Cognitive Systems, Computer Science, HCI, product management, science, research, AI/technology, or another directly familiar academic/product domain."
+      - "Position is part-time, an internship, seasonal, or volunteer rather than full-time employment. PASS if the role is full-time, including full-time contract or term positions."
