@@ -1,5 +1,7 @@
 import re
 import logging
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 from src.sources.base import JobListing
 from src.database import Database
@@ -51,6 +53,18 @@ class JobMatcher:
         self.profile = db.get_profile()
         self._profile_keywords: list[str] | None = None
         self._feedback_profiles: tuple[dict[str, float], dict[str, float], dict[str, float]] | None = None
+        self._genai_client = None
+        self._genai_lock = threading.Lock()
+
+    def _get_genai_client(self):
+        """Lazily build and cache a single Gemini client (thread-safe)."""
+        if self._genai_client is None:
+            with self._genai_lock:
+                if self._genai_client is None:
+                    from google import genai
+
+                    self._genai_client = genai.Client(api_key=self.config.gemini_api_key)
+        return self._genai_client
 
     def _get_profile_keywords(self) -> list[str]:
         if self._profile_keywords is None:
@@ -238,10 +252,9 @@ class JobMatcher:
             return None
 
         try:
-            from google import genai
             from google.genai import types
 
-            client = genai.Client(api_key=self.config.gemini_api_key)
+            client = self._get_genai_client()
 
             skills = ", ".join(self.profile.get("skills", [])[:20])
             interests = ", ".join(self.profile.get("interests", [])[:10])
@@ -341,16 +354,33 @@ class JobMatcher:
         self._profile_keywords = None
         feedback_signals = self.db.get_feedback_signals()
         self._feedback_profiles = self._build_feedback_profiles(feedback_signals)
+        # Pre-populate the cached profile keywords so parallel workers don't race
+        # on the lazy initialization inside _description_relevance_score.
+        self._get_profile_keywords()
         logger.info(f"Feedback profiles loaded: {len(feedback_signals)} reaction(s) from history")
         use_ai = self.config.has_gemini()
         logger.info(f"Scoring {len(jobs)} job(s) ({'AI + keyword' if use_ai else 'keyword only'})...")
 
-        scored = []
-        for i, job in enumerate(jobs, 1):
-            s = self.score(job)
-            scored.append((job, s))
-            if i % 5 == 0 or i == len(jobs):
-                logger.info(f"  Scored {i}/{len(jobs)} — latest: {job.title} ({s:.0f})")
+        # AI scoring is network-bound (one Gemini call per job), so scoring runs
+        # concurrently. Keyword-only scoring is pure CPU and gains nothing from
+        # threads, so it stays serial. score() only reads shared state here;
+        # all DB writes happen afterwards on this thread, keeping SQLite single-threaded.
+        workers = max(1, int(getattr(self.config.matching, "score_workers", 8)))
+        if use_ai and workers > 1 and len(jobs) > 1:
+            workers = min(workers, len(jobs))
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                results = list(executor.map(self.score, jobs))
+            scored = list(zip(jobs, results))
+            logger.info(f"  Scored {len(jobs)}/{len(jobs)} (parallel, {workers} workers)")
+        else:
+            scored = []
+            for i, job in enumerate(jobs, 1):
+                s = self.score(job)
+                scored.append((job, s))
+                if i % 5 == 0 or i == len(jobs):
+                    logger.info(f"  Scored {i}/{len(jobs)} — latest: {job.title} ({s:.0f})")
+
+        for job, s in scored:
             try:
                 row = self.db.conn.execute(
                     "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)

@@ -1,6 +1,7 @@
 import logging
 import math
 import re
+import threading
 import time
 
 from src.sources.base import BaseJobSource, JobListing
@@ -117,7 +118,9 @@ class JobSpySource(BaseJobSource):
             else getattr(config.search, "remote_only", False)
         )
         self.proxies = getattr(jobspy_cfg, "proxies", None) if jobspy_cfg else None
+        self.min_request_gap = float(getattr(jobspy_cfg, "min_request_gap", 2.0)) if jobspy_cfg else 2.0
         self._last_fetch_at = 0.0
+        self._fetch_lock = threading.Lock()
 
     def is_available(self) -> bool:
         if len(self.enabled_sites) == 0:
@@ -131,10 +134,16 @@ class JobSpySource(BaseJobSource):
         if page > 1:
             return []
 
-        now = time.time()
-        elapsed = now - self._last_fetch_at
-        if self._last_fetch_at and elapsed < 2:
-            time.sleep(2 - elapsed)
+        # Stagger request starts so parallel fetches stay polite to the job sites.
+        # The lock serializes only the throttle/sleep; the actual scrape below runs
+        # concurrently across workers, so starts are spaced by min_request_gap while
+        # the slow scrapes overlap.
+        with self._fetch_lock:
+            now = time.time()
+            elapsed = now - self._last_fetch_at
+            if self._last_fetch_at and elapsed < self.min_request_gap:
+                time.sleep(self.min_request_gap - elapsed)
+            self._last_fetch_at = time.time()
 
         try:
             kwargs = {
@@ -151,10 +160,8 @@ class JobSpySource(BaseJobSource):
             if self.proxies:
                 kwargs["proxies"] = self.proxies
             df = scrape_jobs(**kwargs)
-            self._last_fetch_at = time.time()
         except Exception as e:
             logger.error(f"JobSpy scraping error: {e}")
-            self._last_fetch_at = time.time()
             return []
 
         if df.empty:
