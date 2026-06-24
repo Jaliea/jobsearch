@@ -132,11 +132,14 @@ def cmd_check_now(args):
 
     if qualified and config.has_discord():
         print(f"\nSending {len(qualified)} notification(s)...")
-        sent = notifier.send_batch(qualified)
-        print(f"Sent {sent} Discord notification(s)")
+        sent_ids = notifier.send_batch(qualified)
+        print(f"Sent {len(sent_ids)} Discord notification(s)")
 
+        sent_set = set(sent_ids)
         job_ids = []
         for job, _ in qualified:
+            if job.external_id not in sent_set:
+                continue
             row = db.conn.execute(
                 "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
             ).fetchone()
