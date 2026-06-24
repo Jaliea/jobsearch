@@ -1,5 +1,7 @@
 import logging
+import os
 import time
+from typing import Any
 
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -42,6 +44,8 @@ class JobScheduler:
             name="Scheduled Job Check",
         )
 
+        self._schedule_streams()
+
         if self.config.notifications.daily_digest:
             digest_time = getattr(self.config.notifications, "digest_time", "18:00")
             digest_hour, digest_min = map(int, digest_time.split(":"))
@@ -64,6 +68,50 @@ class JobScheduler:
             logger.info(f"  - {job.name}: {job.trigger}")
 
         self.scheduler.start()
+
+    def _enabled_streams(self) -> list[Any]:
+        return [
+            stream
+            for stream in getattr(self.config, "search_streams", [])
+            if getattr(stream, "enabled", True)
+        ]
+
+    def _parse_check_time(self, check_time: str) -> tuple[int, int] | None:
+        try:
+            hour, minute = map(int, check_time.split(":", 1))
+        except (TypeError, ValueError):
+            return None
+        if not (0 <= hour <= 23 and 0 <= minute <= 59):
+            return None
+        return hour, minute
+
+    def _schedule_streams(self):
+        tz = self.config.schedule.timezone
+        for idx, stream in enumerate(self._enabled_streams()):
+            stream_name = getattr(stream, "name", f"stream-{idx + 1}")
+            webhook_env = getattr(stream, "webhook_env", "")
+            webhook_url = os.getenv(webhook_env, "") if webhook_env else ""
+            if not webhook_url:
+                logger.warning(
+                    f"Skipping search stream '{stream_name}' in webhook mode: {webhook_env or 'webhook_env'} is not set"
+                )
+                continue
+
+            notifier = DiscordNotifier(webhook_url, self.config, self.db)
+            check_times = getattr(stream, "check_times", []) or []
+            for time_idx, check_time in enumerate(check_times):
+                parsed = self._parse_check_time(check_time)
+                if parsed is None:
+                    logger.warning(f"Skipping invalid check time '{check_time}' for stream '{stream_name}'")
+                    continue
+                hour, minute = parsed
+                self.scheduler.add_job(
+                    self.run_stream_cycle,
+                    CronTrigger(hour=hour, minute=minute, timezone=tz),
+                    args=[stream, notifier],
+                    id=f"job_checks_stream_{idx}_{time_idx}",
+                    name=f"Scheduled Job Check — {stream_name}",
+                )
 
     def run_cycle(self):
         try:
@@ -119,6 +167,60 @@ class JobScheduler:
 
         except Exception as e:
             logger.exception(f"Error in job check cycle: {e}")
+
+    def run_stream_cycle(self, stream: Any, notifier: DiscordNotifier):
+        stream_name = getattr(stream, "name", "unnamed stream")
+        try:
+            cycle_start = time.time()
+            logger.info(f"=== Job Check Cycle Started — {stream_name} ===")
+
+            logger.info(f"[{stream_name}] [Step 1/4] Fetching new jobs...")
+            t0 = time.time()
+            new_jobs = self.source_manager.fetch_new_jobs(stream=stream)
+            logger.info(
+                f"[{stream_name}] [Step 1/4] Complete — {len(new_jobs)} new job(s) found ({time.time() - t0:.1f}s)"
+            )
+
+            if not new_jobs:
+                logger.info(f"=== Cycle Complete — no new jobs to process ({stream_name}) ===")
+                return
+
+            logger.info(f"[{stream_name}] [Step 2/4] Scoring {len(new_jobs)} job(s)...")
+            t0 = time.time()
+            scored = self.matcher.score_batch(new_jobs)
+            logger.info(
+                f"[{stream_name}] [Step 2/4] Complete — scored {len(scored)} job(s) ({time.time() - t0:.1f}s)"
+            )
+
+            min_score = self.config.matching.min_score
+            qualified = [(job, score) for job, score in scored if score >= min_score]
+            logger.info(
+                f"[{stream_name}] [Step 3/4] Filtering — {len(qualified)} of {len(scored)} job(s) above threshold ({min_score})"
+            )
+
+            if qualified and notifier.webhook_url:
+                logger.info(f"[{stream_name}] [Step 4/4] Sending {len(qualified)} notification(s)...")
+                t0 = time.time()
+                sent = notifier.send_batch(qualified, stream_name=stream_name)
+                logger.info(
+                    f"[{stream_name}] [Step 4/4] Complete — sent {sent} notification(s) ({time.time() - t0:.1f}s)"
+                )
+
+                job_ids = []
+                for job, _ in qualified:
+                    row = self.db.conn.execute(
+                        "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
+                    ).fetchone()
+                    if row:
+                        job_ids.append(row["id"])
+                self.db.mark_notified(job_ids)
+            else:
+                logger.info(f"[{stream_name}] [Step 4/4] Skipped — no qualified jobs or no webhook configured")
+
+            logger.info(f"=== Cycle Complete — {stream_name} ({time.time() - cycle_start:.1f}s total) ===")
+
+        except Exception as e:
+            logger.exception(f"Error in job check cycle for stream '{stream_name}': {e}")
 
     def send_digest(self):
         try:

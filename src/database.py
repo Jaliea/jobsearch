@@ -46,7 +46,8 @@ class Database:
                 posted_at TEXT,
                 fetched_at TEXT,
                 score REAL,
-                notified INTEGER DEFAULT 0
+                notified INTEGER DEFAULT 0,
+                search_stream TEXT DEFAULT 'main'
             );
 
             CREATE TABLE IF NOT EXISTS notifications (
@@ -83,6 +84,11 @@ class Database:
         self.conn.commit()
         try:
             self.conn.execute("ALTER TABLE jobs ADD COLUMN salary_interval TEXT")
+            self.conn.commit()
+        except Exception:
+            pass
+        try:
+            self.conn.execute("ALTER TABLE jobs ADD COLUMN search_stream TEXT DEFAULT 'main'")
             self.conn.commit()
         except Exception:
             pass
@@ -141,22 +147,35 @@ class Database:
         self.conn.commit()
         return cur.lastrowid
 
-    def get_unnotified_jobs(self, min_score: float = 0) -> list[dict]:
+    def get_unnotified_jobs(self, min_score: float = 0, search_stream: str = "main") -> list[dict]:
         rows = self.conn.execute(
-            "SELECT * FROM jobs WHERE notified = 0 AND score >= ? ORDER BY score DESC",
-            (min_score,),
+            """
+            SELECT * FROM jobs
+            WHERE notified = 0
+              AND score >= ?
+              AND COALESCE(search_stream, 'main') = ?
+            ORDER BY score DESC
+            """,
+            (min_score, search_stream),
         ).fetchall()
         return [dict(r) for r in rows]
 
-    def get_recent_unnotified_jobs(self, hours: int = 24, min_score: float = 0, max_score: float = 100) -> list[dict]:
+    def get_recent_unnotified_jobs(
+        self,
+        hours: int = 24,
+        min_score: float = 0,
+        max_score: float = 100,
+        search_stream: str = "main",
+    ) -> list[dict]:
         cutoff = datetime.now(timezone.utc).isoformat()
         rows = self.conn.execute(
             """SELECT * FROM jobs
                WHERE notified = 0
                AND score >= ? AND score < ?
+               AND COALESCE(search_stream, 'main') = ?
                AND fetched_at >= datetime(?, '-' || ? || ' hours')
                ORDER BY score DESC""",
-            (min_score, max_score, cutoff, hours),
+            (min_score, max_score, search_stream, cutoff, hours),
         ).fetchall()
         return [dict(r) for r in rows]
 

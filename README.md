@@ -26,6 +26,7 @@ Automated job search pipeline that scrapes job boards for relevant postings, sco
    | `GEMINI_API_KEY` | Free at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) — powers AI matching and job scoring |
    | `DISCORD_BOT_TOKEN` | From the Discord Developer Portal ([setup below](#discord-setup)) |
    | `DISCORD_CHANNEL_ID` | Right-click your Discord channel → Copy Channel ID |
+   | `DISCORD_SF_CHANNEL_ID` | Optional separate channel for the SF / Remote-US search stream |
 
    - Hit **Deploy** — the bot starts automatically and checks for jobs on your configured schedule.
 
@@ -44,6 +45,7 @@ Bot mode enables emoji reactions on job alerts so the bot learns your preference
 5. Go to **OAuth2** → **URL Generator**, select `bot` scope with `Send Messages`, `Add Reactions`, and `Read Message History` permissions
 6. Open the generated URL to invite the bot to your server
 7. Right-click your target channel → **Copy Channel ID** → this is your `DISCORD_CHANNEL_ID`
+8. For any extra `search_streams`, invite/allow the bot in that stream's channel too, with `Send Messages`, `Add Reactions`, and `Read Message History`; set the channel ID in the stream's `channel_env` variable (for the included SF stream: `DISCORD_SF_CHANNEL_ID`)
 
 ### Webhook Mode (simpler, no reactions)
 
@@ -51,6 +53,7 @@ Bot mode enables emoji reactions on job alerts so the bot learns your preference
 2. Click **New Webhook**, name it, and select a channel
 3. Click **Copy Webhook URL**
 4. Set `DISCORD_WEBHOOK_URL` in your Railway variables (or `.env` locally)
+5. For any extra `search_streams`, create a webhook in that stream's destination channel and set the URL in the stream's `webhook_env` variable (for the included SF stream: `DISCORD_SF_WEBHOOK_URL`)
 
 ## How It Works
 
@@ -90,6 +93,23 @@ search:
   radius_km: 28
   allowed_cities:
     - "Vancouver"
+
+search_streams:
+  - name: "SF / Remote-US"
+    enabled: true
+    country: "usa"
+    locations:
+      - "San Francisco, CA"
+    include_remote: true
+    remote_only: false
+    allowed_cities:
+      - "San Francisco"
+      - "Oakland"
+      - "Bay Area"
+    check_times:
+      - "10:00"
+    channel_env: "DISCORD_SF_CHANNEL_ID"
+    webhook_env: "DISCORD_SF_WEBHOOK_URL"
 
 sources:
   jobspy:
@@ -136,7 +156,9 @@ Set these in Railway's **Variables** tab (or in `.env` for local development):
 | `GEMINI_API_KEY` | No | Gemini key for AI matching/title generation/pitch generation |
 | `DISCORD_BOT_TOKEN` | No | Discord bot token (enables reaction feedback mode) |
 | `DISCORD_CHANNEL_ID` | No | Target channel for Discord bot mode |
+| `DISCORD_SF_CHANNEL_ID` | No | Separate bot-mode channel for the included SF / Remote-US search stream |
 | `DISCORD_WEBHOOK_URL` | No | Webhook URL for webhook mode notifications |
+| `DISCORD_SF_WEBHOOK_URL` | No | Separate webhook-mode destination for the included SF / Remote-US search stream |
 | `DATABASE_PATH` | No | SQLite DB path (default: `data/jobsearch.db`) |
 | `CONFIG_PATH` | No | Config file path (default: `me/profile.yaml`) |
 

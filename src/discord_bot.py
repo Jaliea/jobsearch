@@ -1,6 +1,8 @@
 import asyncio
 import logging
+import os
 from datetime import datetime, timezone
+from typing import Any
 
 import discord
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -37,6 +39,7 @@ class JobSearchBot(discord.Client):
         self.matcher = matcher
         self.title_generator = title_generator
         self.channel: discord.abc.Messageable | None = None
+        self.stream_channels: dict[str, discord.abc.Messageable] = {}
         self.scheduler = AsyncIOScheduler()
         self._scheduler_started = False
         self._helper_notifier = DiscordNotifier("", config, db)
@@ -63,11 +66,46 @@ class JobSearchBot(discord.Client):
         if self.channel is None:
             self.channel = await self.fetch_channel(channel_id)
 
+        await self._resolve_stream_channels()
+
         if not self._scheduler_started:
             self._start_scheduler()
             self._scheduler_started = True
             await self.run_cycle()
             await self._retry_unnotified()
+
+    def _enabled_streams(self) -> list[Any]:
+        return [
+            stream
+            for stream in getattr(self.config, "search_streams", [])
+            if getattr(stream, "enabled", True)
+        ]
+
+    async def _resolve_stream_channels(self):
+        self.stream_channels = {}
+        for idx, stream in enumerate(self._enabled_streams()):
+            stream_name = getattr(stream, "name", f"stream-{idx + 1}")
+            channel_env = getattr(stream, "channel_env", "")
+            channel_value = os.getenv(channel_env, "") if channel_env else ""
+            if not channel_value:
+                logger.warning(
+                    f"Skipping search stream '{stream_name}' in bot mode: {channel_env or 'channel_env'} is not set"
+                )
+                continue
+            try:
+                channel_id = int(channel_value)
+            except ValueError:
+                logger.warning(f"Skipping search stream '{stream_name}': invalid {channel_env}={channel_value}")
+                continue
+            try:
+                channel = self.get_channel(channel_id)
+                if channel is None:
+                    channel = await self.fetch_channel(channel_id)
+            except Exception as e:
+                logger.warning(f"Skipping search stream '{stream_name}': could not fetch channel {channel_id}: {e}")
+                continue
+            self.stream_channels[stream_name] = channel
+            logger.info(f"Search stream '{stream_name}' will post to channel {channel_id}")
 
     def _start_scheduler(self):
         tz = self.config.schedule.timezone
@@ -77,6 +115,8 @@ class JobSearchBot(discord.Client):
             id="job_checks",
             name="Scheduled Job Check",
         )
+
+        self._schedule_streams()
 
         if self.config.notifications.daily_digest:
             digest_time = getattr(self.config.notifications, "digest_time", "18:00")
@@ -101,8 +141,47 @@ class JobSearchBot(discord.Client):
             logger.info(f"  - {job.name}: {job.trigger}")
         self.scheduler.start()
 
-    async def send_job_alert(self, job: JobListing, score: float, job_db_id: int) -> bool:
-        if self.channel is None:
+    def _parse_check_time(self, check_time: str) -> tuple[int, int] | None:
+        try:
+            hour, minute = map(int, check_time.split(":", 1))
+        except (TypeError, ValueError):
+            return None
+        if not (0 <= hour <= 23 and 0 <= minute <= 59):
+            return None
+        return hour, minute
+
+    def _schedule_streams(self):
+        tz = self.config.schedule.timezone
+        for idx, stream in enumerate(self._enabled_streams()):
+            stream_name = getattr(stream, "name", f"stream-{idx + 1}")
+            channel = self.stream_channels.get(stream_name)
+            if channel is None:
+                continue
+            check_times = getattr(stream, "check_times", []) or []
+            for time_idx, check_time in enumerate(check_times):
+                parsed = self._parse_check_time(check_time)
+                if parsed is None:
+                    logger.warning(f"Skipping invalid check time '{check_time}' for stream '{stream_name}'")
+                    continue
+                hour, minute = parsed
+                self.scheduler.add_job(
+                    self.run_stream_cycle,
+                    CronTrigger(hour=hour, minute=minute, timezone=tz),
+                    args=[stream, channel],
+                    id=f"job_checks_stream_{idx}_{time_idx}",
+                    name=f"Scheduled Job Check — {stream_name}",
+                )
+
+    async def send_job_alert(
+        self,
+        job: JobListing,
+        score: float,
+        job_db_id: int,
+        target_channel: discord.abc.Messageable | None = None,
+        stream_name: str | None = None,
+    ) -> bool:
+        channel = target_channel or self.channel
+        if channel is None:
             logger.warning("Discord channel is not available")
             return False
 
@@ -121,10 +200,13 @@ class JobSearchBot(discord.Client):
         embed.add_field(name="📋 Type", value=job.job_type or "Not specified", inline=True)
         embed.add_field(name="📊 Match Score", value=f"{score:.0f}/100", inline=True)
         embed.add_field(name="🔗 Apply via", value=job.apply_source or "Link", inline=True)
-        embed.set_footer(text=f"Posted: {_format_date(job.posted_at)} | Found by JobSearch Bot")
+        footer = f"Posted: {_format_date(job.posted_at)} | Found by JobSearch Bot"
+        if stream_name:
+            footer = f"{footer} | {stream_name}"
+        embed.set_footer(text=footer)
 
         try:
-            msg = await self.channel.send(embed=embed)
+            msg = await channel.send(embed=embed)
             for emoji in self._reaction_meanings:
                 await msg.add_reaction(emoji)
             self.db.store_job_message(job_db_id, msg.id)
@@ -133,7 +215,12 @@ class JobSearchBot(discord.Client):
             logger.error(f"Failed to send job alert for {job.external_id}: {e}")
             return False
 
-    async def send_batch(self, scored_jobs: list[tuple[JobListing, float]]) -> int:
+    async def send_batch(
+        self,
+        scored_jobs: list[tuple[JobListing, float]],
+        target_channel: discord.abc.Messageable | None = None,
+        stream_name: str | None = None,
+    ) -> int:
         sent = 0
         for job, score in reversed(scored_jobs):
             row = self.db.conn.execute(
@@ -143,7 +230,13 @@ class JobSearchBot(discord.Client):
                 logger.warning(f"No DB row found for external_id={job.external_id}")
                 await asyncio.sleep(1)
                 continue
-            if await self.send_job_alert(job, score, row["id"]):
+            if await self.send_job_alert(
+                job,
+                score,
+                row["id"],
+                target_channel=target_channel,
+                stream_name=stream_name,
+            ):
                 sent += 1
             await asyncio.sleep(1)
         return sent
@@ -307,7 +400,13 @@ class JobSearchBot(discord.Client):
     ) -> tuple[int, int]:
         min_score = self.config.matching.min_score
         rows = self.db.conn.execute(
-            "SELECT * FROM jobs WHERE score >= ? AND notified = 0 ORDER BY score DESC",
+            """
+            SELECT * FROM jobs
+            WHERE score >= ?
+              AND notified = 0
+              AND COALESCE(search_stream, 'main') = 'main'
+            ORDER BY score DESC
+            """,
             (min_score,),
         ).fetchall()
 
@@ -372,6 +471,40 @@ class JobSearchBot(discord.Client):
                 self.db.mark_notified(job_ids)
         except Exception as e:
             logger.exception(f"Error in job check cycle: {e}")
+
+    async def run_stream_cycle(self, stream: Any, target_channel: discord.abc.Messageable):
+        stream_name = getattr(stream, "name", "unnamed stream")
+        try:
+            logger.info(f"Starting job check cycle for stream '{stream_name}'...")
+            new_jobs = await asyncio.to_thread(self.source_manager.fetch_new_jobs, stream=stream)
+            logger.info(f"Found {len(new_jobs)} new job(s) for stream '{stream_name}'")
+
+            if not new_jobs:
+                return
+
+            scored = await asyncio.to_thread(self.matcher.score_batch, new_jobs)
+            min_score = self.config.matching.min_score
+            qualified = [(job, score) for job, score in scored if score >= min_score]
+            logger.info(f"{len(qualified)} job(s) above threshold ({min_score}) for stream '{stream_name}'")
+
+            if qualified:
+                sent = await self.send_batch(
+                    qualified,
+                    target_channel=target_channel,
+                    stream_name=stream_name,
+                )
+                logger.info(f"Sent {sent} Discord notification(s) for stream '{stream_name}'")
+
+                job_ids = []
+                for job, _ in qualified:
+                    row = self.db.conn.execute(
+                        "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
+                    ).fetchone()
+                    if row:
+                        job_ids.append(row["id"])
+                self.db.mark_notified(job_ids)
+        except Exception as e:
+            logger.exception(f"Error in job check cycle for stream '{stream_name}': {e}")
 
     async def send_digest(self):
         try:

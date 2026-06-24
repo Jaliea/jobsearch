@@ -101,7 +101,7 @@ def _determine_apply_source(row) -> str:
 class JobSpySource(BaseJobSource):
     name = "jobspy"
 
-    def __init__(self, config):
+    def __init__(self, config, country: str | None = None, remote_only: bool | None = None):
         super().__init__(config)
         jobspy_cfg = getattr(config.sources, "jobspy", None)
         self.enabled_sites = []
@@ -110,7 +110,12 @@ class JobSpySource(BaseJobSource):
                 if getattr(jobspy_cfg, site_key, False):
                     self.enabled_sites.append(site_key)
         self.results_per_site = getattr(jobspy_cfg, "results_per_site", 15) if jobspy_cfg else 15
-        self.country = getattr(jobspy_cfg, "country", "canada") if jobspy_cfg else "canada"
+        self.country = country or (getattr(jobspy_cfg, "country", "canada") if jobspy_cfg else "canada")
+        self.remote_only = (
+            remote_only
+            if remote_only is not None
+            else getattr(config.search, "remote_only", False)
+        )
         self.proxies = getattr(jobspy_cfg, "proxies", None) if jobspy_cfg else None
         self._last_fetch_at = 0.0
 
@@ -141,7 +146,7 @@ class JobSpySource(BaseJobSource):
                 "country_indeed": self.country,
                 "linkedin_fetch_description": True,
                 "description_format": "markdown",
-                "is_remote": getattr(self.config.search, "remote_only", False),
+                "is_remote": self.remote_only,
             }
             if self.proxies:
                 kwargs["proxies"] = self.proxies
