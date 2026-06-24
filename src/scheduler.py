@@ -147,13 +147,16 @@ class JobScheduler:
                     f"[Step 4/4] Sending {len(qualified)} notification(s)..."
                 )
                 t0 = time.time()
-                sent = self.notifier.send_batch(qualified)
+                sent_ids = self.notifier.send_batch(qualified)
                 logger.info(
-                    f"[Step 4/4] Complete — sent {sent} notification(s) ({time.time() - t0:.1f}s)"
+                    f"[Step 4/4] Complete — sent {len(sent_ids)} notification(s) ({time.time() - t0:.1f}s)"
                 )
 
+                sent_set = set(sent_ids)
                 job_ids = []
                 for job, _ in qualified:
+                    if job.external_id not in sent_set:
+                        continue
                     row = self.db.conn.execute(
                         "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
                     ).fetchone()
@@ -201,13 +204,16 @@ class JobScheduler:
             if qualified and notifier.webhook_url:
                 logger.info(f"[{stream_name}] [Step 4/4] Sending {len(qualified)} notification(s)...")
                 t0 = time.time()
-                sent = notifier.send_batch(qualified, stream_name=stream_name)
+                sent_ids = notifier.send_batch(qualified, stream_name=stream_name)
                 logger.info(
-                    f"[{stream_name}] [Step 4/4] Complete — sent {sent} notification(s) ({time.time() - t0:.1f}s)"
+                    f"[{stream_name}] [Step 4/4] Complete — sent {len(sent_ids)} notification(s) ({time.time() - t0:.1f}s)"
                 )
 
+                sent_set = set(sent_ids)
                 job_ids = []
                 for job, _ in qualified:
+                    if job.external_id not in sent_set:
+                        continue
                     row = self.db.conn.execute(
                         "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
                     ).fetchone()

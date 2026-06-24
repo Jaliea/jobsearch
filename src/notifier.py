@@ -165,15 +165,15 @@ class DiscordNotifier:
         payload = {"embeds": [embed]}
         return self._post(payload)
 
-    def send_batch(self, scored_jobs: list[tuple[JobListing, float]], stream_name: str | None = None) -> int:
+    def send_batch(self, scored_jobs: list[tuple[JobListing, float]], stream_name: str | None = None) -> list[str]:
         to_send = list(reversed(scored_jobs))
-        sent = 0
+        sent_ids: list[str] = []
         for i, (job, score) in enumerate(to_send, 1):
             logger.info(f"  Sending notification {i}/{len(to_send)}: {job.title} (score: {score:.0f})")
             if self.send_job_alert(job, score, stream_name=stream_name):
-                sent += 1
+                sent_ids.append(job.external_id)
             time.sleep(1)
-        return sent
+        return sent_ids
 
     def send_daily_digest(self, jobs: list[tuple[JobListing, float]]) -> bool:
         if not jobs:

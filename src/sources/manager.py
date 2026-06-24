@@ -73,7 +73,7 @@ class JobSourceManager:
     def _is_broad_location(self, loc_lower: str, country: str) -> bool:
         broad_locations = ["nationwide"]
         if country == "usa":
-            broad_locations.extend(["united states", "usa", "california"])
+            broad_locations.extend(["united states", "usa"])
             return (
                 any(bl in loc_lower for bl in broad_locations)
                 or bool(re.search(r"\bus\b", loc_lower))
@@ -267,7 +267,10 @@ class JobSourceManager:
             locations = getattr(self.config.search, "locations", [""])
         sources = self._sources_for_stream(stream)
         stream_name = getattr(stream, "name", None)
-        search_stream = stream_name or "main"
+        if stream is None:
+            search_stream = "main"
+        else:
+            search_stream = stream_name or "stream"
         total_searches = len(sources) * len(titles) * len(locations)
         search_num = 0
         blacklisted_count = 0

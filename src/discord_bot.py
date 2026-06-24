@@ -220,8 +220,8 @@ class JobSearchBot(discord.Client):
         scored_jobs: list[tuple[JobListing, float]],
         target_channel: discord.abc.Messageable | None = None,
         stream_name: str | None = None,
-    ) -> int:
-        sent = 0
+    ) -> list[int]:
+        sent_ids: list[int] = []
         for job, score in reversed(scored_jobs):
             row = self.db.conn.execute(
                 "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
@@ -237,9 +237,9 @@ class JobSearchBot(discord.Client):
                 target_channel=target_channel,
                 stream_name=stream_name,
             ):
-                sent += 1
+                sent_ids.append(row["id"])
             await asyncio.sleep(1)
-        return sent
+        return sent_ids
 
     async def send_daily_digest(self, jobs: list[tuple[JobListing, float]]) -> bool:
         if self.channel is None or not jobs:
@@ -458,17 +458,9 @@ class JobSearchBot(discord.Client):
             logger.info(f"{len(qualified)} job(s) above threshold ({min_score})")
 
             if qualified:
-                sent = await self.send_batch(qualified)
-                logger.info(f"Sent {sent} Discord notification(s)")
-
-                job_ids = []
-                for job, _ in qualified:
-                    row = self.db.conn.execute(
-                        "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
-                    ).fetchone()
-                    if row:
-                        job_ids.append(row["id"])
-                self.db.mark_notified(job_ids)
+                sent_ids = await self.send_batch(qualified)
+                logger.info(f"Sent {len(sent_ids)} Discord notification(s)")
+                self.db.mark_notified(sent_ids)
         except Exception as e:
             logger.exception(f"Error in job check cycle: {e}")
 
@@ -488,21 +480,13 @@ class JobSearchBot(discord.Client):
             logger.info(f"{len(qualified)} job(s) above threshold ({min_score}) for stream '{stream_name}'")
 
             if qualified:
-                sent = await self.send_batch(
+                sent_ids = await self.send_batch(
                     qualified,
                     target_channel=target_channel,
                     stream_name=stream_name,
                 )
-                logger.info(f"Sent {sent} Discord notification(s) for stream '{stream_name}'")
-
-                job_ids = []
-                for job, _ in qualified:
-                    row = self.db.conn.execute(
-                        "SELECT id FROM jobs WHERE external_id = ?", (job.external_id,)
-                    ).fetchone()
-                    if row:
-                        job_ids.append(row["id"])
-                self.db.mark_notified(job_ids)
+                logger.info(f"Sent {len(sent_ids)} Discord notification(s) for stream '{stream_name}'")
+                self.db.mark_notified(sent_ids)
         except Exception as e:
             logger.exception(f"Error in job check cycle for stream '{stream_name}': {e}")
 
