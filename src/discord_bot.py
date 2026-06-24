@@ -73,6 +73,15 @@ class JobSearchBot(discord.Client):
             self._scheduler_started = True
             await self.run_cycle()
             await self._retry_unnotified()
+            await self._run_streams_once()
+
+    async def _run_streams_once(self):
+        for idx, stream in enumerate(self._enabled_streams()):
+            stream_name = getattr(stream, "name", f"stream-{idx + 1}")
+            channel = self.stream_channels.get(stream_name)
+            if channel is None:
+                continue
+            await self.run_stream_cycle(stream, channel)
 
     def _enabled_streams(self) -> list[Any]:
         return [

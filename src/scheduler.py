@@ -113,6 +113,20 @@ class JobScheduler:
                     name=f"Scheduled Job Check — {stream_name}",
                 )
 
+    def run_streams_once(self):
+        """Run each enabled stream's cycle a single time (used on startup)."""
+        for stream in self._enabled_streams():
+            stream_name = getattr(stream, "name", "unnamed stream")
+            webhook_env = getattr(stream, "webhook_env", "")
+            webhook_url = os.getenv(webhook_env, "") if webhook_env else ""
+            if not webhook_url:
+                logger.info(
+                    f"Startup stream run skipped for '{stream_name}': {webhook_env or 'webhook_env'} is not set"
+                )
+                continue
+            notifier = DiscordNotifier(webhook_url, self.config, self.db)
+            self.run_stream_cycle(stream, notifier)
+
     def run_cycle(self):
         try:
             cycle_start = time.time()
