@@ -1,6 +1,7 @@
 import logging
 import re
 from datetime import datetime, timezone
+from typing import Any
 
 from src.sources.base import JobListing
 from src.sources.jobspy_source import JobSpySource
@@ -58,7 +59,39 @@ class JobSourceManager:
         else:
             logger.info("JobSpy source skipped (no sites enabled or dependency missing)")
             
-    def _is_blacklisted(self, job: JobListing) -> bool:
+    def _allowed_cities_for_stream(self, stream: Any | None) -> list[str]:
+        if stream is not None:
+            return getattr(stream, "allowed_cities", []) or []
+        return getattr(self.config.search, 'allowed_cities', [])
+
+    def _country_for_stream(self, stream: Any | None) -> str:
+        if stream is not None:
+            return (getattr(stream, "country", "") or "").lower()
+        jobspy_cfg = getattr(self.config.sources, "jobspy", None)
+        return (getattr(jobspy_cfg, "country", "canada") if jobspy_cfg else "canada").lower()
+
+    def _is_broad_location(self, loc_lower: str, country: str) -> bool:
+        broad_locations = ["nationwide"]
+        if country == "usa":
+            broad_locations.extend(["united states", "usa"])
+            return (
+                any(bl in loc_lower for bl in broad_locations)
+                or bool(re.search(r"\bus\b", loc_lower))
+            )
+        broad_locations.extend([
+            "canada",
+            "british columbia",
+            "ontario",
+            "alberta",
+            "quebec",
+            "manitoba",
+            "saskatchewan",
+            "nova scotia",
+            "new brunswick",
+        ])
+        return any(bl in loc_lower for bl in broad_locations)
+
+    def _is_blacklisted(self, job: JobListing, stream: Any | None = None) -> bool:
         """Check if a job's URL, title, company, or description matches blacklisted patterns."""
         blacklist = getattr(self.config, 'blacklist', None)
         if not blacklist:
@@ -104,7 +137,7 @@ class JobSourceManager:
                 return True
 
         # Location allowlist check
-        allowed_cities = getattr(self.config.search, 'allowed_cities', [])
+        allowed_cities = self._allowed_cities_for_stream(stream)
         if allowed_cities and job.location:
             # Skip check for remote / hybrid / country-level jobs
             loc_lower = job.location.lower()
@@ -119,9 +152,8 @@ class JobSourceManager:
                 or "remote" in desc_start
             )
 
-            # Also skip for country/province-level locations (not city-specific)
-            broad_locations = ["canada", "british columbia", "ontario", "alberta", "quebec", "manitoba", "saskatchewan", "nova scotia", "new brunswick", "nationwide"]
-            is_broad_location = any(bl in loc_lower for bl in broad_locations)
+            # Also skip for country/state/province-level locations (not city-specific)
+            is_broad_location = self._is_broad_location(loc_lower, self._country_for_stream(stream))
 
             if not is_remote_location and not is_broad_location:
                 city_match = any(city.lower() in loc_lower for city in allowed_cities)
@@ -204,7 +236,21 @@ class JobSourceManager:
             logger.warning(f"AI blacklist filter failed for '{job.title}': {e}")
             return False
 
-    def fetch_new_jobs(self) -> list[JobListing]:
+    def _sources_for_stream(self, stream: Any | None) -> list[JobSpySource]:
+        if stream is None:
+            return self.sources
+
+        jobspy = JobSpySource(
+            self.config,
+            country=getattr(stream, "country", None),
+            remote_only=getattr(stream, "remote_only", None),
+        )
+        if jobspy.is_available():
+            return [jobspy]
+        logger.info(f"JobSpy source skipped for stream '{getattr(stream, 'name', 'unnamed')}'")
+        return []
+
+    def fetch_new_jobs(self, stream: Any | None = None) -> list[JobListing]:
         all_jobs = []
         config_titles = list(self.config.search.titles)
         ai_titles = self.db.get_ai_search_titles()
@@ -216,14 +262,23 @@ class JobSourceManager:
         titles = config_titles
         if ai_titles:
             logger.info(f"Searching with {len(self.config.search.titles)} config + {len(ai_titles)} AI-generated title(s)")
-        locations = getattr(self.config.search, "locations", [""])
-        total_searches = len(self.sources) * len(titles) * len(locations)
+        locations = getattr(stream, "locations", None) if stream is not None else None
+        if locations is None:
+            locations = getattr(self.config.search, "locations", [""])
+        sources = self._sources_for_stream(stream)
+        stream_name = getattr(stream, "name", None)
+        if stream is None:
+            search_stream = "main"
+        else:
+            search_stream = stream_name or "stream"
+        total_searches = len(sources) * len(titles) * len(locations)
         search_num = 0
         blacklisted_count = 0
         duplicate_count = 0
 
-        for source in self.sources:
-            logger.info(f"--- Source: {source.name} ---")
+        for source in sources:
+            source_label = source.name if not stream_name else f"{source.name} [{stream_name}]"
+            logger.info(f"--- Source: {source_label} ---")
             source_jobs = 0
             for title in titles:
                 for location in locations:
@@ -234,7 +289,7 @@ class JobSourceManager:
                         jobs = source.fetch(title, location)
                         new_from_query = 0
                         for job in jobs:
-                            if self._is_blacklisted(job):
+                            if self._is_blacklisted(job, stream=stream):
                                 blacklisted_count += 1
                                 continue
                             if not self.db.job_exists(job.external_id):
@@ -258,6 +313,7 @@ class JobSourceManager:
                                     source=job.source,
                                     posted_at=job.posted_at,
                                     fetched_at=datetime.now(timezone.utc).isoformat(),
+                                    search_stream=search_stream,
                                 )
                                 if row_id:
                                     all_jobs.append(job)
@@ -267,7 +323,7 @@ class JobSourceManager:
                             logger.info(f"    → {len(jobs)} result(s), {new_from_query} new")
                     except Exception as e:
                         logger.error(f"  Error fetching from {source.name}: {e}")
-            logger.info(f"--- {source.name} complete: {source_jobs} new job(s) ---")
+            logger.info(f"--- {source_label} complete: {source_jobs} new job(s) ---")
 
         logger.info(
             f"Fetch summary: {len(all_jobs)} new, {blacklisted_count} blacklisted, {duplicate_count} duplicate(s)"

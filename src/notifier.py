@@ -139,8 +139,11 @@ class DiscordNotifier:
             logger.error(f"Discord webhook error: {e}")
             return False
 
-    def send_job_alert(self, job: JobListing, score: float) -> bool:
+    def send_job_alert(self, job: JobListing, score: float, stream_name: str | None = None) -> bool:
         location_val = job.location or ("\U0001F310 Remote" if job.is_remote else "Not specified")
+        footer = f"Posted: {_format_date(job.posted_at)} | Found by JobSearch Bot"
+        if stream_name:
+            footer = f"{footer} | {stream_name}"
 
         embed = {
             "title": f"\U0001F3AF {job.title}",
@@ -155,22 +158,22 @@ class DiscordNotifier:
                 {"name": "\U0001F517 Apply via", "value": job.apply_source or "Link", "inline": True},
             ],
             "description": self._generate_candidate_pitch(job),
-            "footer": {"text": f"Posted: {_format_date(job.posted_at)} | Found by JobSearch Bot"},
+            "footer": {"text": footer},
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
         payload = {"embeds": [embed]}
         return self._post(payload)
 
-    def send_batch(self, scored_jobs: list[tuple[JobListing, float]]) -> int:
+    def send_batch(self, scored_jobs: list[tuple[JobListing, float]], stream_name: str | None = None) -> list[str]:
         to_send = list(reversed(scored_jobs))
-        sent = 0
+        sent_ids: list[str] = []
         for i, (job, score) in enumerate(to_send, 1):
             logger.info(f"  Sending notification {i}/{len(to_send)}: {job.title} (score: {score:.0f})")
-            if self.send_job_alert(job, score):
-                sent += 1
+            if self.send_job_alert(job, score, stream_name=stream_name):
+                sent_ids.append(job.external_id)
             time.sleep(1)
-        return sent
+        return sent_ids
 
     def send_daily_digest(self, jobs: list[tuple[JobListing, float]]) -> bool:
         if not jobs:

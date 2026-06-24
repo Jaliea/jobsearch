@@ -29,6 +29,7 @@ class Config:
         self.schedule = ns.schedule
         self.blacklist = getattr(ns, "blacklist", None)
         self.about = getattr(ns, "about", SimpleNamespace(summary=""))
+        self.search_streams = getattr(ns, "search_streams", []) or []
 
         self.gemini_api_key = os.getenv("GEMINI_API_KEY", "")
         self.discord_webhook_url = os.getenv("DISCORD_WEBHOOK_URL", "")
