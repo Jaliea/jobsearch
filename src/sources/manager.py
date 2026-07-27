@@ -92,8 +92,14 @@ class JobSourceManager:
         ])
         return any(bl in loc_lower for bl in broad_locations)
 
-    def _is_blacklisted(self, job: JobListing, stream: Any | None = None) -> bool:
-        """Check if a job's URL, title, company, or description matches blacklisted patterns."""
+    def _is_blacklisted(self, job: JobListing, stream: Any | None = None, use_ai: bool = True) -> bool:
+        """Check if a job's URL, title, company, or description matches blacklisted patterns.
+
+        When ``use_ai`` is False, only the cheap keyword/location/experience checks
+        run and the Gemini-backed filter is skipped. The AI filter is expensive
+        (one classification call per job), so callers run it only on genuinely new
+        listings after dedup rather than on every scraped row every cycle.
+        """
         blacklist = getattr(self.config, 'blacklist', None)
         if not blacklist:
             return False
@@ -162,8 +168,9 @@ class JobSourceManager:
                     logger.info(f"Filtered out-of-area job: {job.title} ({job.location})")
                     return True
 
-        # AI-powered filter (second pass — only if job survived keyword checks)
-        if self._is_ai_blacklisted(job):
+        # AI-powered filter (second pass — only if job survived keyword checks).
+        # Skipped when use_ai is False so it runs only on new, post-dedup listings.
+        if use_ai and self._is_ai_blacklisted(job):
             return True
 
         return False
@@ -313,13 +320,20 @@ class JobSourceManager:
             source_label = source.name if not stream_name else f"{source.name} [{stream_name}]"
             new_from_query = 0
             for job in jobs:
-                if self._is_blacklisted(job, stream=stream):
+                # Cheap keyword/location/experience checks run on every row; the
+                # expensive AI filter is deferred until after dedup below so we
+                # never re-classify listings we've already stored.
+                if self._is_blacklisted(job, stream=stream, use_ai=False):
                     blacklisted_count += 1
                     continue
                 if not self.db.job_exists(job.external_id):
                     if self.db.job_exists_by_title_company(job.title, job.company):
                         duplicate_count += 1
                         logger.info(f"Filtered cross-source duplicate: {job.title} ({job.company})")
+                        continue
+                    # AI filter only for genuinely new listings (one call per job, once).
+                    if self._is_ai_blacklisted(job):
+                        blacklisted_count += 1
                         continue
                     row_id = self.db.insert_job(
                         external_id=job.external_id,
