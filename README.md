@@ -57,7 +57,7 @@ Bot mode enables emoji reactions on job alerts so the bot learns your preference
 
 ## How It Works
 
-The bot scrapes LinkedIn, Indeed, Glassdoor, and ZipRecruiter via JobSpy, then scores each listing 0–100 against your profile:
+The bot scrapes LinkedIn and Indeed via JobSpy, then scores each listing 0–100 against your profile:
 
 | Signal | Description |
 |--------|-------------|
@@ -115,8 +115,6 @@ sources:
   jobspy:
     linkedin: true
     indeed: true
-    glassdoor: true
-    zip_recruiter: true
     results_per_site: 15
     country: "canada"
 
