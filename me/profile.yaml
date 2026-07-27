@@ -107,8 +107,6 @@ search:
     - "machine learning"
     - "HCI"
     - "human-computer interaction"
-    - "digital health"
-    - "health tech"
     - "creative technology"
     - "design tools"
     - "UX"
@@ -266,10 +264,6 @@ matching:
     - "edtech"
     - "education technology"
     - "learning platform"
-    # Health tech
-    - "health tech"
-    - "healthtech"
-    - "digital health"
     # Education
     - "higher education"
     # Creative tech & accessibility
