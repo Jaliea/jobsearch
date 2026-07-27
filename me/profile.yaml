@@ -166,8 +166,6 @@ sources:
   jobspy:
     linkedin: true
     indeed: true
-    glassdoor: true
-    zip_recruiter: true
     results_per_site: 15
     country: "canada"
     # Speed: how many job searches to scrape in parallel. Higher = faster fetching.

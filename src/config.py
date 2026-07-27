@@ -43,7 +43,7 @@ class Config:
             return False
         return any(
             getattr(jobspy_cfg, site, False)
-            for site in ["linkedin", "indeed", "glassdoor", "zip_recruiter"]
+            for site in ["linkedin", "indeed"]
         )
 
     def has_gemini(self) -> bool:

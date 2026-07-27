@@ -92,8 +92,6 @@ def _determine_apply_source(row) -> str:
     site_labels = {
         "linkedin": "LinkedIn",
         "indeed": "Indeed",
-        "glassdoor": "Glassdoor",
-        "zip_recruiter": "ZipRecruiter",
         "google": "Google Jobs",
     }
     return site_labels.get(site, site.title())
@@ -107,7 +105,7 @@ class JobSpySource(BaseJobSource):
         jobspy_cfg = getattr(config.sources, "jobspy", None)
         self.enabled_sites = []
         if jobspy_cfg:
-            for site_key in ["linkedin", "indeed", "glassdoor", "zip_recruiter"]:
+            for site_key in ["linkedin", "indeed"]:
                 if getattr(jobspy_cfg, site_key, False):
                     self.enabled_sites.append(site_key)
         self.results_per_site = getattr(jobspy_cfg, "results_per_site", 15) if jobspy_cfg else 15
