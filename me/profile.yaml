@@ -137,28 +137,6 @@ search:
     - "Coquitlam"
     - "Richmond"
 
-search_streams:
-  - name: "SF / Remote-US"
-    enabled: true
-    country: "usa"
-    locations:
-      - "San Francisco, CA"
-    include_remote: true
-    remote_only: false
-    allowed_cities:
-      - "San Francisco"
-      - "South San Francisco"
-      - "Oakland"
-      - "Berkeley"
-      - "San Jose"
-      - "Palo Alto"
-      - "Mountain View"
-      - "Bay Area"
-    check_times:
-      - "10:00"   # America/Vancouver (== SF Pacific time); quiet, before the noon main run
-    channel_env: "DISCORD_SF_CHANNEL_ID"   # bot mode destination channel id (env var NAME)
-    webhook_env: "DISCORD_SF_WEBHOOK_URL"  # webhook mode destination (env var NAME)
-
 # --- Job Sources ---
 sources:
   jobspy:
