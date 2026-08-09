@@ -77,6 +77,7 @@ def main():
         logger.info("Running initial check cycle...")
         scheduler = JobScheduler(config, db, source_manager, matcher, notifier, title_generator)
         scheduler.run_cycle()
+        scheduler.run_streams_once()
 
         logger.info("Starting scheduled checks...")
         scheduler.start()
